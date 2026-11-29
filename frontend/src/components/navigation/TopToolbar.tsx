@@ -16,18 +16,21 @@ function SearchField({ initialQuery }: { initialQuery: string }) {
     Keyboard.dismiss();
     router.navigate({ pathname: '/products', params: { q: query.trim() } });
   }
+  // Short-video-app style: flat grey box, bold magnifier, pink caret, and a pink text action after a thin divider.
   return <View style={styles.search}>
-    <Ionicons name="search-outline" size={18} color={theme.colors.muted} style={styles.searchIcon} />
-    <TextInput accessibilityLabel="Nhập từ khóa tìm kiếm" placeholder="Tìm sản phẩm" placeholderTextColor={theme.colors.subtle}
+    <Ionicons name="search-outline" size={19} color={theme.colors.ink} style={styles.searchIcon} />
+    <TextInput accessibilityLabel="Nhập từ khóa tìm kiếm" placeholder="Tìm sản phẩm" placeholderTextColor={theme.colors.muted}
       value={query} onChangeText={setQuery} onSubmitEditing={search} returnKeyType="search"
+      selectionColor={theme.colors.primary} cursorColor={theme.colors.primary}
       autoCapitalize="none" autoCorrect={false} style={styles.input} />
     {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Xóa từ khóa tìm kiếm" hitSlop={6}
       onPress={() => { setQuery(''); router.navigate({ pathname: '/products', params: { q: '' } }); }} style={styles.clear}>
       <Ionicons name="close-circle" size={17} color={theme.colors.subtle} />
     </Pressable>}
-    <Pressable accessibilityRole="button" accessibilityLabel="Tìm kiếm sản phẩm" onPress={search}
-      style={({ pressed }) => [styles.searchButton, pressed && { backgroundColor: theme.colors.primaryPressed }]}>
-      <Text style={styles.searchButtonText}>Tìm</Text>
+    <View style={styles.searchDivider} />
+    <Pressable accessibilityRole="button" accessibilityLabel="Tìm kiếm sản phẩm" onPress={search} hitSlop={6}
+      style={({ pressed }) => [styles.searchButton, pressed && { opacity: 0.6 }]}>
+      <Text style={styles.searchButtonText}>Tìm kiếm</Text>
     </Pressable>
   </View>;
 }
@@ -55,10 +58,9 @@ export function TopToolbar({ backDisabled = false }: { backDisabled?: boolean })
         <Ionicons name={pathname === '/cart' ? 'bag-handle' : 'bag-handle-outline'} size={25} color={theme.colors.ink} />
         {count > 0 && <View pointerEvents="none" style={styles.badge}><Text style={styles.badgeText}>{count > 99 ? '99+' : count}</Text></View>}
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Chatbot AI" accessibilityState={{ selected: pathname === '/chatbot' }}
+      <Pressable accessibilityRole="button" accessibilityLabel="Chat với cửa hàng" accessibilityState={{ selected: pathname === '/chatbot' }}
         style={styles.iconButton} onPress={() => { Keyboard.dismiss(); router.navigate('/chatbot'); }}>
         <Ionicons name={pathname === '/chatbot' ? 'chatbubbles' : 'chatbubbles-outline'} size={25} color={theme.colors.ink} />
-        <View pointerEvents="none" style={styles.aiTag}><Text style={styles.aiText}>AI</Text></View>
       </Pressable>
     </View>
   </View>;
@@ -66,18 +68,18 @@ export function TopToolbar({ backDisabled = false }: { backDisabled?: boolean })
 const styles = StyleSheet.create({
   container: { backgroundColor: theme.colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.colors.border },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8, minHeight: 60 },
-  search: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.surface, borderRadius: 10,
-    borderWidth: 1.5, borderColor: theme.colors.primary, height: 40, marginRight: 2, paddingLeft: 10, overflow: 'hidden' },
+  search: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', height: 38, marginRight: 4, paddingLeft: 10,
+    borderRadius: 6, backgroundColor: '#F1F1F2' },
   searchIcon: { marginRight: 6 },
-  searchButton: { height: 32, paddingHorizontal: 12, marginRight: 3, borderRadius: 7, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
-  searchButtonText: { color: '#fff', fontSize: 13, fontWeight: '600' },
-  input: { flex: 1, minWidth: 0, paddingVertical: 8, fontSize: 14, fontFamily: fonts.regular, color: theme.colors.ink },
-  clear: { width: 28, height: 40, justifyContent: 'center', alignItems: 'center' },
+  searchDivider: { width: 1, height: 16, backgroundColor: theme.colors.borderStrong },
+  searchButton: { height: 38, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  searchButtonText: { color: theme.colors.primary, fontSize: 14, fontWeight: '700' },
+  // outlineStyle: the field already shows focus with its pink border, so drop the browser's inner outline on web
+  input: { flex: 1, minWidth: 0, height: '100%', paddingVertical: 0, fontSize: 14, fontFamily: fonts.regular, color: theme.colors.ink, outlineStyle: 'none' } as never,
+  clear: { width: 30, height: 40, justifyContent: 'center', alignItems: 'center' },
   brand: { marginRight: 6 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.pill },
   badge: { position: 'absolute', right: 0, top: 0, borderRadius: 10, minWidth: 18, height: 18, paddingHorizontal: 3, backgroundColor: theme.colors.primary,
     alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' },
   badgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
-  aiTag: { position: 'absolute', right: 0, bottom: 1, paddingHorizontal: 3, borderRadius: 4, backgroundColor: theme.colors.ink, borderWidth: 1, borderColor: '#fff' },
-  aiText: { color: '#fff', fontSize: 8, fontWeight: '800', lineHeight: 12 },
 });

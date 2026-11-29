@@ -1,7 +1,7 @@
 import { mockCatalog } from '../data/mock-catalog';
 import { getCategoryAudience } from '../data/customer-groups';
 import { supabase } from '../lib/supabase';
-import type { Branch, Catalog, Product, ProductVariant, StockRow } from '../types/shop';
+import type { Branch, Catalog, Product, ProductImage, ProductVariant, StockRow } from '../types/shop';
 
 type CategoryDb = {
   id: string;
@@ -31,6 +31,8 @@ type BranchDb = {
   id: string;
   name: string;
   address: string;
+  latitude: number | string | null;
+  longitude: number | string | null;
 };
 type InventoryDb = {
   variant_id: string;
@@ -57,7 +59,7 @@ export async function getCatalog(): Promise<Catalog> {
   const client = supabase;
   if (!client) return mockCatalog;
 
-  const [p, v, b, i, c, m] = await Promise.all([
+  const [p, v, b, i, c, m, r] = await Promise.all([
     client.from('products')
       .select('id,name,description,category_id,base_price,sale_price,created_at')
       .eq('is_active', true).order('name'),
@@ -65,7 +67,7 @@ export async function getCatalog(): Promise<Catalog> {
       .select('id,product_id,sku,size,color_name,color_code')
       .eq('is_active', true),
     client.from('branches')
-      .select('id,name,address').eq('is_active', true).order('name'),
+      .select('id,name,address,latitude,longitude').eq('is_active', true).order('name'),
     client.from('inventory')
       .select('variant_id,branch_id,quantity,reserved_quantity'),
     client.from('categories')
@@ -73,6 +75,8 @@ export async function getCatalog(): Promise<Catalog> {
     client.from('product_media')
       .select('product_id,color_code,media_type,bucket,path,sort_order')
       .eq('media_type', 'image').order('sort_order'),
+    // stars per product (file 12); optional: the catalog still loads before that migration is run
+    client.from('product_rating_summary').select('product_id,review_count,rating_avg'),
   ]);
 
   for (const [table, result] of [
@@ -94,6 +98,8 @@ export async function getCatalog(): Promise<Catalog> {
   const rawInventory = (i.data ?? []) as InventoryDb[];
   const rawCategories = (c.data ?? []) as CategoryDb[];
   const rawMedia = (m.data ?? []) as MediaDb[];
+  const ratings = new Map(((r.error ? [] : r.data) ?? []).map(row => [row.product_id as string,
+    { avg: Number(row.rating_avg), count: Number(row.review_count) }]));
 
   const categoriesById = new Map(rawCategories.map(item => [item.id, item]));
   const variantsByProduct: Record<string, ProductVariant[]> = {};
@@ -104,16 +110,21 @@ export async function getCatalog(): Promise<Catalog> {
       sku: variant.sku,
       size: variant.size,
       color: variant.color_name,
+      colorCode: variant.color_code,
     };
     (variantsByProduct[item.productId] ??= []).push(item);
   }
 
-  // ProductCard supports one image URL. Prefer common media when available;
-  // otherwise use the first image in sort order. Color-specific galleries can
-  // be added later without changing the catalog read interface.
+  // Cover photo: prefer common media when available, otherwise the first image in sort order.
+  // Every photo is also kept per colour so cards, the detail gallery, cart and orders show the chosen colour.
   const coverMedia = new Map<string, MediaDb>();
+  const imagesByProduct = new Map<string, ProductImage[]>();
+  const publicUrl = (media: MediaDb) => client.storage.from(media.bucket).getPublicUrl(media.path).data.publicUrl;
   for (const media of rawMedia) {
     if (!media.path) continue;
+    const list = imagesByProduct.get(media.product_id) ?? [];
+    list.push({ colorCode: media.color_code, url: publicUrl(media) });
+    imagesByProduct.set(media.product_id, list);
     const current = coverMedia.get(media.product_id);
     if (!current || (current.color_code !== null && media.color_code === null)) {
       coverMedia.set(media.product_id, media);
@@ -122,9 +133,7 @@ export async function getCatalog(): Promise<Catalog> {
 
   const products: Product[] = rawProducts.map(product => {
     const media = coverMedia.get(product.id);
-    const imageUrl = media
-      ? client.storage.from(media.bucket).getPublicUrl(media.path).data.publicUrl
-      : undefined;
+    const imageUrl = media ? publicUrl(media) : undefined;
     return {
       id: product.id,
       name: product.name,
@@ -136,6 +145,8 @@ export async function getCatalog(): Promise<Catalog> {
       basePriceVnd: product.base_price,
       createdAt: product.created_at,
       imageUrl,
+      images: imagesByProduct.get(product.id) ?? [],
+      rating: ratings.get(product.id),
       variants: variantsByProduct[product.id] ?? [],
     };
   });
@@ -144,6 +155,9 @@ export async function getCatalog(): Promise<Catalog> {
     id: branch.id,
     name: branch.name,
     address: branch.address,
+    // numeric columns can arrive as strings; keep null when a store has no coordinates
+    latitude: branch.latitude == null ? null : Number(branch.latitude),
+    longitude: branch.longitude == null ? null : Number(branch.longitude),
   }));
 
   // The UI's StockRow.quantity holds AVAILABLE stock, not physical stock.

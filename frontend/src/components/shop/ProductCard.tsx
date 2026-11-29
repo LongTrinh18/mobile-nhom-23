@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, useLocalSearchParams, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from '../ui/Text';
@@ -7,21 +9,31 @@ import { formatVnd, type Product } from '../../types/shop';
 import { discountPercent } from '../../data/home-sections';
 import { swatchColor, swatchNeedsBorder } from '../../data/colors';
 import { productTarget, routeContext } from '../../navigation/routes';
+import { imageForColor, productColors } from '../../services/product-images';
 import { ProductPicture } from './ProductPicture';
 
 export type ProductCardProps = {
   product: Product;
-  onPress?: (product: Product) => void;
+  /** variantId: first SKU of the colour picked on the card, if any */
+  onPress?: (product: Product, variantId?: string) => void;
   width?: DimensionValue;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Swatches({ colors, size = 10 }: { colors: string[]; size?: number }) {
+/** Colour dots. With onSelect they become buttons: the card photo switches to that colour. */
+export function Swatches({ colors, size = 10, selected, onSelect }: {
+  colors: string[]; size?: number; selected?: string | null; onSelect?: (color: string) => void;
+}) {
   return <View style={styles.swatches}>
     {colors.slice(0, 5).map(name => {
       const hex = swatchColor(name);
-      return <View key={name} accessibilityLabel={'Màu ' + name}
-        style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: hex }, swatchNeedsBorder(hex) && styles.swatchBorder]} />;
+      const dot = [{ width: size, height: size, borderRadius: size / 2, backgroundColor: hex }, swatchNeedsBorder(hex) && styles.swatchBorder];
+      if (!onSelect) return <View key={name} accessibilityLabel={'Màu ' + name} style={dot} />;
+      const on = selected === name;
+      return <Pressable key={name} accessibilityRole="button" accessibilityLabel={'Xem màu ' + name} accessibilityState={{ selected: on }}
+        hitSlop={6} onPress={() => onSelect(name)} style={[styles.swatchRing, on && styles.swatchRingOn]}>
+        <View style={dot} />
+      </Pressable>;
     })}
     {colors.length > 5 && <Text style={styles.more}>+{colors.length - 5}</Text>}
   </View>;
@@ -40,22 +52,32 @@ export function ProductCard({ product, onPress, width = '100%', style }: Product
   const params = useLocalSearchParams();
   const discount = discountPercent(product);
   const sizes = [...new Set(product.variants.map(variant => variant.size))];
-  const colors = [...new Set(product.variants.map(variant => variant.color))];
+  const colors = productColors(product);
+  // Tapping a colour dot previews that colour's photo; opening the card then pre-selects it on the detail page.
+  const [color, setColor] = useState<string | null>(null);
+  const picture = color ? { ...product, imageUrl: imageForColor(product, color) } : product;
+  const variantId = color ? product.variants.find(variant => variant.color === color)?.id : undefined;
   function openProduct() {
-    if (onPress) onPress(product);
-    else router.push(productTarget(product.id, { ...routeContext(params), origin: pathname === '/' ? 'home' : pathname === '/cart' ? 'cart' : 'products' }));
+    if (onPress) onPress(product, variantId);
+    else router.push(productTarget(product.id, { ...routeContext(params), origin: pathname === '/' ? 'home' : pathname === '/cart' ? 'cart' : 'products',
+      ...(variantId ? { variantId } : {}) }));
   }
   return <Pressable accessibilityRole="button" accessibilityLabel={'Xem ' + product.name + ', ' + formatVnd(product.priceVnd)}
     accessibilityHint="Mở chi tiết sản phẩm" onPress={openProduct}
     style={({ pressed }) => [styles.card, { width }, style, pressed && styles.pressed]}>
-    <ProductPicture product={product} style={styles.media} />
+    <ProductPicture product={picture} style={styles.media} />
     <View style={styles.body}>
       <Text style={styles.name} numberOfLines={2}>{product.name}</Text>
       <View style={styles.tags}>
         {discount > 0 && <Tag label={'-' + discount + '%'} />}
         {sizes.length > 0 && <Tag tone="neutral" label={sizes.length > 1 ? sizes[0] + '–' + sizes[sizes.length - 1] : sizes[0]} />}
-        <Swatches colors={colors} />
+        <Swatches colors={colors} size={colors.length > 1 ? 12 : 10} selected={color}
+          onSelect={colors.length > 1 ? value => setColor(current => current === value ? null : value) : undefined} />
       </View>
+      {!!product.rating?.count && <View style={styles.ratingRow} accessibilityLabel={`${product.rating.avg} sao, ${product.rating.count} đánh giá`}>
+        <Ionicons name="star" size={11} color="#F5A524" />
+        <Text style={styles.ratingText}>{product.rating.avg.toFixed(1).replace('.', ',')} ({product.rating.count})</Text>
+      </View>}
       <View style={styles.priceRow}>
         <Price value={product.priceVnd} size={16} />
         {discount > 0 && <Price value={product.basePriceVnd!} size={11} weight="500" color={theme.colors.subtle} strike />}
@@ -78,6 +100,10 @@ const styles = StyleSheet.create({
   tagTextSuccess: { color: theme.colors.success },
   swatches: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 2 },
   swatchBorder: { borderWidth: 1, borderColor: theme.colors.borderStrong },
+  swatchRing: { padding: 2, borderRadius: 99, borderWidth: 1.5, borderColor: 'transparent' },
+  swatchRingOn: { borderColor: theme.colors.primary },
   more: { fontSize: 10, color: theme.colors.muted, marginLeft: 2 },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: -2 },
+  ratingText: { fontSize: 11, color: theme.colors.muted },
 });

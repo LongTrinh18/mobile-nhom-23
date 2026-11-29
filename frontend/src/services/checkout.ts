@@ -57,7 +57,9 @@ export function validateCustomer(input: { name: string; phone: string; address: 
 }
 
 /** Identifies one checkout attempt: the same payload re-uses its idempotency key, a changed payload gets a new one. */
-export function orderSignature(input: { type: FulfillmentType; branchId?: string; address?: string; voucher?: string; lines: readonly CheckoutLine[] }) {
-  return JSON.stringify([input.type, input.type === 'pickup' ? input.branchId ?? '' : input.address?.trim() ?? '', input.voucher ?? '',
+export function orderSignature(input: { type: FulfillmentType; branchId?: string; address?: string; voucher?: string; lines: readonly CheckoutLine[];
+  /** coordsKey() of the GPS point sent with a delivery order */ coords?: string }) {
+  const where = input.type === 'pickup' ? input.branchId ?? '' : input.address?.trim() ?? '';
+  return JSON.stringify([input.type, input.type === 'delivery' && input.coords ? where + '@' + input.coords : where, input.voucher ?? '',
     [...input.lines].map(line => line.skuId + 'x' + line.quantity).sort()]);
 }

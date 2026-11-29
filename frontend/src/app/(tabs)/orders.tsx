@@ -1,18 +1,23 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/ui/Text';
 import { canCustomerCancel, cancelOrder, getOrderDetail, getOrders, type OrderListItem } from '../../api/orderApi';
+import { getMyReviewableItems } from '../../api/reviewApi';
 import type { OrderDetail, OrderStatus } from '../../api/types';
 import { DestinationState } from '../../components/navigation/DestinationState';
+import { useTabBarInset } from '../../components/navigation/AppTabBar';
 import { Button } from '../../components/shop/Button';
+import { ProductPicture } from '../../components/shop/ProductPicture';
 import { Badge, Card, Chip, Divider, Notice, Row } from '../../components/ui/primitives';
 import { cartErrorMessage, useCart } from '../../context/CartContext';
 import { confirmAction, notify } from '../../lib/feedback';
-import { loginTarget } from '../../navigation/routes';
+import { useCatalog } from '../../features/catalog/useCatalog';
+import { firstParam, loginTarget } from '../../navigation/routes';
+import { imageForColorCode } from '../../services/product-images';
 import { theme } from '../../theme/theme';
-import { formatVnd } from '../../types/shop';
+import { formatVnd, type Product } from '../../types/shop';
 
 type Tone = 'info' | 'warning' | 'danger' | 'success' | 'neutral';
 const statusInfo: Record<OrderStatus, { label: string; tone: Tone }> = {
@@ -32,6 +37,30 @@ const filters = [
   { key: 'done', label: 'Hoàn thành', statuses: ['completed', 'delivered'] as OrderStatus[] },
   { key: 'closed', label: 'Đã hủy', statuses: ['cancelled', 'expired', 'delivery_failed'] as OrderStatus[] },
 ] as const;
+/** Photo of an order line in the colour that was bought (falls back to the category illustration). */
+type PictureFor = (productId: string, colorCode: string | null | undefined, name: string) => Pick<Product, 'imageUrl' | 'name' | 'category'> & Partial<Product>;
+
+function OrderPreview({ order, pictureFor }: { order: OrderListItem; pictureFor: PictureFor }) {
+  const lines = order.items ?? [];
+  const first = lines[0];
+  if (!first) return null;
+  const name = first.variant?.product?.name ?? 'Sản phẩm';
+  const rest = lines.slice(1);
+  return <View style={styles.preview}>
+    <ProductPicture product={pictureFor(first.product_id, first.variant?.color_code, name)} style={styles.previewImage} />
+    <View style={{ flex: 1, gap: 3 }}>
+      <Text style={styles.lineName} numberOfLines={2}>{name}</Text>
+      {!!first.variant && <Text style={styles.variantTag}>{first.variant.color_name} · {first.variant.size}</Text>}
+      <Text style={styles.lineQty}>x{first.quantity}</Text>
+    </View>
+    {rest.length > 0 && <View style={styles.more3}>
+      {rest.slice(0, 2).map((line, i) => <ProductPicture key={i}
+        product={pictureFor(line.product_id, line.variant?.color_code, line.variant?.product?.name ?? 'Sản phẩm')} style={styles.moreImage} />)}
+      <Text style={styles.moreCount}>+{rest.length} món</Text>
+    </View>}
+  </View>;
+}
+
 const pickupSteps: OrderStatus[] = ['pending', 'confirmed', 'ready_for_pickup', 'completed'];
 const deliverySteps: OrderStatus[] = ['pending', 'confirmed', 'shipping', 'delivered'];
 
@@ -53,10 +82,25 @@ function Progress({ order }: { order: OrderListItem }) {
   </View>;
 }
 
-function OrderCard({ order, onChanged }: { order: OrderListItem; onChanged: () => void }) {
-  const [open, setOpen] = useState(false);
+/** productId → my rating (0 = received but not reviewed yet) */
+type ReviewState = Record<string, number>;
+
+function OrderCard({ order, onChanged, pictureFor, reviewed, focused = false }: {
+  order: OrderListItem; onChanged: () => void; pictureFor: PictureFor; reviewed: ReviewState;
+  /** opened from a link (chat order card): start expanded and highlighted */
+  focused?: boolean;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(focused);
   const [detail, setDetail] = useState<OrderDetail | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focused) return;
+    let active = true;
+    getOrderDetail(order.id).then(next => { if (active) setDetail(next); })
+      .catch(e => { if (active) setDetailError(cartErrorMessage(e)); });
+    return () => { active = false; };
+  }, [focused, order.id]);
   const [cancelling, setCancelling] = useState(false);
   const status = statusInfo[order.status] ?? { label: order.status, tone: 'neutral' as Tone };
   const delivery = order.fulfillment_type === 'delivery';
@@ -77,7 +121,7 @@ function OrderCard({ order, onChanged }: { order: OrderListItem; onChanged: () =
     catch (e) { notify('Chưa hủy được đơn', cartErrorMessage(e)); }
     finally { setCancelling(false); }
   }
-  return <Card>
+  return <Card style={focused ? styles.focused : undefined}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={'Đơn ' + order.order_code + ', ' + status.label}
       onPress={toggle} style={styles.cardHead}>
       <View style={{ flex: 1, gap: 3 }}>
@@ -93,6 +137,7 @@ function OrderCard({ order, onChanged }: { order: OrderListItem; onChanged: () =
     {order.status === 'ready_for_pickup' && order.pickup_deadline && <Notice tone="success">
       {'Hàng đã sẵn sàng. Vui lòng đến nhận trước ' + formatDate(order.pickup_deadline) + '.'}
     </Notice>}
+    {!open && <OrderPreview order={order} pictureFor={pictureFor} />}
     <View style={styles.totalRow}>
       <Text style={styles.count}>{itemCount} sản phẩm</Text>
       <Text style={styles.total}>{formatVnd(order.total_amount)}</Text>
@@ -106,10 +151,20 @@ function OrderCard({ order, onChanged }: { order: OrderListItem; onChanged: () =
       {detailError ? <Notice tone="danger">{detailError}</Notice>
         : !detail ? <ActivityIndicator color={theme.colors.primary} />
         : detail.items.map(item => <View key={item.id} style={styles.line}>
-          <Text style={styles.lineName} numberOfLines={2}>{item.variant?.product?.name ?? 'Sản phẩm'}
-            <Text style={styles.lineMeta}>{item.variant ? '  ' + item.variant.color_name + ' · ' + item.variant.size : ''}</Text></Text>
-          <Text style={styles.lineQty}>x{item.quantity}</Text>
-          <Text style={styles.linePrice}>{formatVnd(item.unit_price * item.quantity)}</Text>
+          <ProductPicture product={pictureFor(item.product_id, item.variant?.color_code, item.variant?.product?.name ?? 'Sản phẩm')} style={styles.lineImage} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={styles.lineName} numberOfLines={2}>{item.variant?.product?.name ?? 'Sản phẩm'}</Text>
+            {!!item.variant && <Text style={styles.variantTag}>{item.variant.color_name} · {item.variant.size}</Text>}
+            <View style={styles.linePriceRow}>
+              <Text style={styles.lineQty}>{formatVnd(item.unit_price)} x{item.quantity}</Text>
+              <Text style={styles.linePrice}>{formatVnd(item.unit_price * item.quantity)}</Text>
+            </View>
+            {(order.status === 'completed' || order.status === 'delivered') && item.product_id in reviewed && <Pressable accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/reviews/write', params: { productId: item.product_id } })} style={styles.reviewButton}>
+              <Ionicons name={reviewed[item.product_id] ? 'star' : 'star-outline'} size={13} color={reviewed[item.product_id] ? '#F5A524' : theme.colors.primary} />
+              <Text style={styles.reviewText}>{reviewed[item.product_id] ? `Bạn đã đánh giá ${reviewed[item.product_id]}★ · Sửa` : 'Đánh giá sản phẩm'}</Text>
+            </Pressable>}
+          </View>
         </View>)}
       <Divider />
       <Row label="Tiền hàng" value={formatVnd(order.subtotal_amount ?? order.total_amount)} />
@@ -118,6 +173,8 @@ function OrderCard({ order, onChanged }: { order: OrderListItem; onChanged: () =
       <Row label="Người nhận" value={order.customer_name + ' · ' + order.customer_phone} />
       {!delivery && !!order.branch?.address && <Text style={styles.note}>{order.branch.address}</Text>}
       {!!order.note && <Text style={styles.note}>Ghi chú: {order.note}</Text>}
+      <Button title="Hỏi cửa hàng về đơn này" variant="outline" size="sm" icon="chatbubbles-outline"
+        onPress={() => router.push({ pathname: '/chatbot', params: { orderId: order.id } })} />
       {canCustomerCancel(order.status) && <Button title="Hủy đơn hàng" variant="danger" size="sm" icon="close-circle-outline" loading={cancelling} onPress={() => { void cancel(); }} />}
     </View>}
   </Card>;
@@ -126,8 +183,42 @@ function OrderCard({ order, onChanged }: { order: OrderListItem; onChanged: () =
 export default function OrdersScreen() {
   const router = useRouter();
   const { userId, loading: authLoading } = useCart();
+  const catalog = useCatalog();
+  const [reviewed, setReviewed] = useState<{ owner: string; map: ReviewState } | null>(null);
+  useFocusEffect(useCallback(() => {
+    const owner = userId;
+    if (!owner) return;
+    let active = true;
+    getMyReviewableItems().then(items => {
+      if (active) setReviewed({ owner, map: Object.fromEntries(items.map(i => [i.product_id, i.rating ?? 0])) });
+    }).catch(() => { /* review buttons are optional (migration 12) */ });
+    return () => { active = false; };
+  }, [userId]));
+  const pictureFor: PictureFor = (productId, colorCode, name) => {
+    const product = catalog.data?.products.find(item => item.id === productId);
+    return product ? { ...product, imageUrl: imageForColorCode(product, colorCode) } : { name, category: name };
+  };
   const [attempt, setAttempt] = useState(0);
-  const [filter, setFilter] = useState<(typeof filters)[number]['key']>('all');
+  // The account screen's shortcuts open this tab on a filter (?filter=active|done);
+  // a chat order card opens it on one order (?orderId=…): shown first, expanded.
+  const params = useLocalSearchParams();
+  const requestedFilter = firstParam(params.filter);
+  const focusId = firstParam(params.orderId);
+  const filterFor = (key: string) => filters.find(item => item.key === key)?.key;
+  const [filter, setFilter] = useState<(typeof filters)[number]['key']>(() => filterFor(requestedFilter) ?? 'all');
+  const [seenFilter, setSeenFilter] = useState(requestedFilter);
+  if (requestedFilter !== seenFilter) {
+    // a new shortcut was tapped while the tab stayed mounted: adjust state during render, not in an effect
+    setSeenFilter(requestedFilter);
+    const match = filterFor(requestedFilter);
+    if (match) setFilter(match);
+  }
+  const [seenFocus, setSeenFocus] = useState(focusId);
+  if (focusId !== seenFocus) {
+    setSeenFocus(focusId);
+    if (focusId) setFilter('all');   // make sure the linked order is not hidden by a filter
+  }
+  const tabInset = useTabBarInset();
   const [refreshing, setRefreshing] = useState(false);
   const [result, setResult] = useState<{ owner: string; request: number; orders: OrderListItem[]; error: string | null } | null>(null);
   useFocusEffect(useCallback(() => {
@@ -144,10 +235,11 @@ export default function OrdersScreen() {
   const current = result?.owner === userId ? result : null;
   const loading = authLoading || Boolean(userId && !current);
   const statuses = filters.find(item => item.key === filter)?.statuses ?? [];
-  const visible = (current?.orders ?? []).filter(order => !statuses.length || (statuses as readonly OrderStatus[]).includes(order.status));
+  const visible = (current?.orders ?? []).filter(order => !statuses.length || (statuses as readonly OrderStatus[]).includes(order.status))
+    .sort((a, b) => Number(b.id === focusId) - Number(a.id === focusId));   // linked order first, others keep their order
   const activeCount = (current?.orders ?? []).filter(order => (filters[1].statuses as readonly OrderStatus[]).includes(order.status)).length;
 
-  return <ScrollView style={styles.page} contentContainerStyle={styles.content}
+  return <ScrollView style={styles.page} contentContainerStyle={[styles.content, { paddingBottom: 32 + tabInset }]}
     refreshControl={userId ? <RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={theme.colors.primary} colors={[theme.colors.primary]} /> : undefined}>
     <View style={styles.header}>
       <Text accessibilityRole="header" style={styles.title}>Đơn hàng của tôi</Text>
@@ -166,13 +258,16 @@ export default function OrdersScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {filters.map(item => <Chip key={item.key} label={item.label} selected={filter === item.key} onPress={() => setFilter(item.key)} />)}
         </ScrollView>
-        {visible.length ? visible.map(order => <OrderCard key={order.id + order.status} order={order} onChanged={reload} />)
+        {visible.length ? visible.map(order => <OrderCard key={order.id + order.status + (order.id === focusId ? ':focus' : '')} order={order}
+          onChanged={reload} pictureFor={pictureFor} focused={order.id === focusId}
+          reviewed={reviewed?.owner === userId ? reviewed.map : {}} />)
           : <Text style={styles.empty}>Không có đơn nào trong mục này.</Text>}
       </>}
   </ScrollView>;
 }
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: theme.colors.background }, content: { padding: 16, paddingBottom: 32, gap: 12 },
+  page: { flex: 1, backgroundColor: theme.colors.background },
+  focused: { borderWidth: 1.5, borderColor: theme.colors.primary }, content: { padding: 16, paddingBottom: 32, gap: 12 },
   header: { gap: 2 },
   title: { fontSize: 24, fontWeight: '800', color: theme.colors.ink }, subtitle: { fontSize: 13, color: theme.colors.muted },
   filters: { gap: 8, paddingRight: 8 },
@@ -191,9 +286,20 @@ const styles = StyleSheet.create({
   progressDotOn: { backgroundColor: theme.colors.success },
   progressLabel: { fontSize: 11, color: theme.colors.subtle, textAlign: 'center' },
   progressLabelOn: { color: theme.colors.ink, fontWeight: '700' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  line: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  lineImage: { width: 56, height: 56, borderRadius: theme.radius.md },
+  linePriceRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+  reviewButton: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4,
+    borderRadius: 12, borderWidth: 1, borderColor: theme.colors.primary },
+  reviewText: { fontSize: 12, fontWeight: '600', color: theme.colors.primary },
+  variantTag: { alignSelf: 'flex-start', fontSize: 11, color: theme.colors.muted, backgroundColor: theme.colors.soft,
+    paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, overflow: 'hidden' },
+  preview: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  previewImage: { width: 72, height: 72, borderRadius: theme.radius.md },
+  more3: { alignItems: 'flex-end', gap: 4 },
+  moreImage: { width: 34, height: 34, borderRadius: theme.radius.sm },
+  moreCount: { fontSize: 11, color: theme.colors.muted, fontWeight: '600' },
   lineName: { flex: 1, fontSize: 13, fontWeight: '700', color: theme.colors.ink },
-  lineMeta: { fontWeight: '400', color: theme.colors.muted, fontSize: 12 },
   lineQty: { fontSize: 13, color: theme.colors.muted },
   linePrice: { fontSize: 13, fontWeight: '700', color: theme.colors.ink, minWidth: 82, textAlign: 'right' },
   note: { fontSize: 12, color: theme.colors.muted, lineHeight: 17 },

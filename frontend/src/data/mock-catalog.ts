@@ -17,9 +17,9 @@ const matrix = [
 ];
 
 export const mockBranches = [
-  { id: 'b01', name: 'Chi nhánh Thủ Đức', address: 'TP. Thủ Đức, TP.HCM' },
-  { id: 'b02', name: 'Chi nhánh Quận 1', address: 'Quận 1, TP.HCM' },
-  { id: 'b03', name: 'Chi nhánh Bình Thạnh', address: 'Bình Thạnh, TP.HCM' },
+  { id: 'b01', name: 'Chi nhánh Thủ Đức', address: 'TP. Thủ Đức, TP.HCM', latitude: 10.8504, longitude: 106.7621 },
+  { id: 'b02', name: 'Chi nhánh Quận 1', address: 'Quận 1, TP.HCM', latitude: 10.7743, longitude: 106.7036 },
+  { id: 'b03', name: 'Chi nhánh Bình Thạnh', address: 'Bình Thạnh, TP.HCM', latitude: 10.8106, longitude: 106.7091 },
 ];
 
 export const mockProducts: Product[] = baseProducts.map((product, productIndex) => ({

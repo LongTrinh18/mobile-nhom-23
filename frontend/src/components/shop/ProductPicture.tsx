@@ -48,13 +48,14 @@ export function AtlasPicture({ row, column, style }: { row: number; column: numb
  * product-images bucket, show the matching studio photo from the category atlas.
  */
 export function ProductPicture({ product, style }: { product: PictureProduct | undefined; style?: StyleProp<ViewStyle> }) {
-  const [failed, setFailed] = useState(false);
+  // Remember WHICH url failed: switching colour must still try the new photo.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const cell = atlasCellFor(product ?? { category: '', audience: 'men' });
   // The atlas photo sits underneath: it shows while the real photo loads and stays if that photo is missing (404).
   return <View style={[styles.frame, style]}>
     <AtlasPicture row={cell.row} column={cell.column} style={StyleSheet.absoluteFill} />
-    {product?.imageUrl && !failed && <Image source={{ uri: product.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover"
-      cachePolicy="memory-disk" transition={150} accessible={false} onError={() => setFailed(true)} />}
+    {product?.imageUrl && product.imageUrl !== failedUrl && <Image source={{ uri: product.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover"
+      cachePolicy="memory-disk" transition={150} accessible={false} onError={() => setFailedUrl(product.imageUrl ?? null)} />}
   </View>;
 }
 
