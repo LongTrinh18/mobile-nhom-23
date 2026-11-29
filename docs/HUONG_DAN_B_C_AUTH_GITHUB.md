@@ -15,7 +15,7 @@ Các thay đổi chưa commit trong nhánh hiện tại còn bao gồm trang ch�
 1. Mở Google Cloud Console → Google Auth Platform. Tạo/chọn project, cấu hình Branding, Audience và Data Access cho email/profile/openid. Nếu app ở chế độ Testing, thêm email của A/B/C vào Test users.
 2. Tạo OAuth Client loại **Web application** (luồng trình duyệt do Supabase điều phối, dùng được trên Android). Trong Authorized redirect URIs, thêm URL callback chính xác hiển thị ở Supabase → Authentication → Sign In / Providers → Google, dạng `https://<PROJECT_REF>.supabase.co/auth/v1/callback`.
 3. Trong Supabase → Authentication → Sign In / Providers → Google: bật Google, điền Web Client ID và Client Secret ở đây rồi lưu. Client Secret chỉ nằm trên Supabase, không gửi vào frontend hoặc GitHub. Không bật bỏ kiểm tra nonce/email nếu không có lý do khác.
-4. Authentication → URL Configuration → Redirect URLs: thêm **`uniqlomobile://auth/callback`**. Đây là đường Supabase quay về app, khác với callback HTTPS của Google ở bước 2. auth-js có thể thêm query `sb_flow_id`; giữ nguyên query đó khi callback, không đổi sang token fragment.
+4. Authentication → URL Configuration → Redirect URLs: thêm **`cloudshop://auth/callback`**. Đây là đường Supabase quay về app, khác với callback HTTPS của Google ở bước 2. auth-js có thể thêm query `sb_flow_id`; giữ nguyên query đó khi callback, không đổi sang token fragment.
 5. SQL Editor: chạy `database/migrations/08_auth_profiles.sql` trên database đã có 01–04. Migration sửa trigger tạo profile, bổ sung hồ sơ thiếu và RPC `ensure_my_profile()`. Vai trò mới luôn là customer; không lấy role từ Google/user_metadata và không đổi role/chi nhánh của tài khoản cũ.
 6. Nếu chưa triển khai các tính năng trước: chạy lần lượt 05_customer_groups.sql → 06_home_sections.sql → 07_buy_now.sql. Với database mới: chạy đủ 01 → 08 theo thứ tự. Không chạy lại các migration khởi tạo 01–04 trên database đã có dữ liệu.
 7. Sau khi A/C đăng nhập, kiểm tra trong Authentication → Users và bảng profiles: cùng UUID, full_name không trống, role=customer, branch_id=null cho người dùng mới. Không xoá/đổi role tài khoản quản lý có sẵn.
@@ -59,9 +59,9 @@ npm.cmd run android:build -- --no-bundler
 npm.cmd start -- --dev-client --lan --port 8081 --clear
 ```
 
-Dừng Metro cũ bằng Ctrl+C ở terminal của nó trước khi dùng cổng 8081. Khi Metro đã chạy, nhấn **a** để mở bản app `com.uniqlo.mobile`. Nếu Android Studio nằm nơi khác, sửa JAVA_HOME. Lần build đầu tải Gradle/SDK và có thể mất nhiều phút. Thư mục android được Expo sinh tự động, không sửa tay/commit.
+Dừng Metro cũ bằng Ctrl+C ở terminal của nó trước khi dùng cổng 8081. Khi Metro đã chạy, nhấn **a** để mở bản app `com.cloudshop.mobile`. Nếu Android Studio nằm nơi khác, sửa JAVA_HOME. Lần build đầu tải Gradle/SDK và có thể mất nhiều phút. Thư mục android được Expo sinh tự động, không sửa tay/commit.
 
-Đây là development build có scheme `uniqlomobile`. **Expo Go không dùng để nghiệm thu Google OAuth** vì không sở hữu scheme riêng của app. Những lần sau chỉ cần adb reverse và lệnh Metro; build lại khi thay native dependency hoặc app.json.
+Đây là development build có scheme `cloudshop`. **Expo Go không dùng để nghiệm thu Google OAuth** vì không sở hữu scheme riêng của app. Những lần sau chỉ cần adb reverse và lệnh Metro; build lại khi thay native dependency hoặc app.json.
 
 Tài liệu: [Expo OAuth](https://docs.expo.dev/guides/authentication/).
 

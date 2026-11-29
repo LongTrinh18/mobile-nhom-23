@@ -13,7 +13,7 @@
 
 **Thứ tự đầy đủ = thứ tự tên file** (có hai file 05 và hai file 06):
 
-`01_schema` → `02_functions` → `03_seed` → `04_rls` → `05_customer_groups` → `05_delivery_schema` → `06_home_sections` → `06_order_functions` → `07_buy_now` → `08_auth_profiles` → `09_fix_checkout_flow` → `10_notifications` → `11_support_chat` → `12_product_reviews` → `13_ai_assistant` → `14_resume_ai` → `15_assistant_cards`
+`01_schema` → `02_functions` → `03_seed` → `04_rls` → `05_customer_groups` → `05_delivery_schema` → `06_home_sections` → `06_order_functions` → `07_buy_now` → `08_auth_profiles` → `09_fix_checkout_flow` → `10_notifications` → `11_support_chat` → `12_product_reviews` → `13_ai_assistant` → `14_resume_ai` → `15_assistant_cards` → `16_brand_cloud`
 
 | File | Nội dung |
 |---|---|
@@ -22,6 +22,7 @@
 | `07_buy_now.sql` | (Cũ, bị file 09 thay thế) hàm mua ngay `place_buy_now_order` |
 | `08_auth_profiles.sql` | Hồ sơ cho tài khoản Google, `ensure_my_profile` |
 | `09_fix_checkout_flow.sql` | Sửa lỗi rà soát: xóa `place_buy_now_order` (luôn lỗi), thêm `place_cart_order` (đặt từ giỏ + xóa món đã đặt khỏi giỏ), chống tràn số khi giảm giá, bán chạy tính cả đơn `delivered`, người ngoài nhận `ORDER_NOT_FOUND`, chặn `restock` khi thiếu hồ sơ, không lộ bộ sưu tập đang ẩn |
+| `16_brand_cloud.sql` | Đổi thương hiệu sang **Cloud**: thêm mã `CLOUD10` (giảm 10%), tắt `UNIQLO10` (giữ lại cho các đơn cũ đã dùng) |
 | `15_assistant_cards.sql` | Trợ lý AI gửi kèm tối đa 3 thẻ sản phẩm (`support_messages.product_ids`) và 1 thẻ đơn hàng: hàm `post_assistant_reply` (chỉ service role; bỏ sản phẩm ngừng bán và đơn không thuộc khách). Hàm cũ `post_assistant_message` giữ nguyên |
 | `14_resume_ai.sql` | Bật lại Trợ lý AI cho cuộc trò chuyện đã chuyển nhân viên: hàm `resume_ai_assistant` (khách bấm "Hỏi Trợ lý AI", nhân viên bấm "Trả cho AI") |
 | `13_ai_assistant.sql` | Trợ lý AI trả lời trước trong chat: vai `assistant`, `handled_by` (`ai`/`staff`) — khi AI xử lý thì không báo nhân viên, nhân viên nhắn vào là tiếp quản; `handoff_to_staff`, `post_assistant_message` (chỉ service role); bảng `ai_usage`. Thay `send_support_message` của file 11 |
@@ -29,7 +30,9 @@
 | `11_support_chat.sql` | Chat khách ↔ nhân viên: `support_conversations`, `support_messages` (chỉ đọc qua RLS), hàm `open_support_conversation`, `send_support_message`, `mark_support_read`, `close_support_conversation`; câu hỏi về đơn chuyển cho quản lý chi nhánh của đơn, câu hỏi chung mọi quản lý đều thấy, admin thấy tất cả; nhân viên trả lời → khách nhận thông báo; bật Realtime |
 | `10_notifications.sql` | Thông báo trạng thái đơn: bảng `notifications` (khách chỉ đọc của mình), trigger trên `orders` tạo thông báo cho mọi lần đổi trạng thái (kể cả job tự hủy), hàm `mark_notifications_read`, bật Realtime, tạo thông báo cho đơn có sẵn |
 
-**Đã chạy tới 14 trên Supabase rồi?** Chạy thêm `15_assistant_cards.sql` rồi deploy lại Edge Function (`backend/deploy/shop-assistant.index.ts`).
+**Đã chạy tới 15 trên Supabase rồi?** Chạy thêm `16_brand_cloud.sql` (mã giảm giá `CLOUD10`).
+
+**Đã chạy tới 14?** Chạy thêm `15_assistant_cards.sql` rồi deploy lại Edge Function (`backend/deploy/shop-assistant.index.ts`).
 
 **Đã chạy tới 13?** Chạy `14_resume_ai.sql` (nút bật lại Trợ lý AI) rồi `15_assistant_cards.sql`.
 
@@ -47,7 +50,7 @@ Sau file 10, kiểm tra Realtime: Database → Publications → `supabase_realti
 
 Kiểm thử toàn bộ migration trên máy (không cần Supabase): `cd frontend && npm run test:checkout`.
 
-Các file 05 → 15 chạy trong một transaction: lỗi ở đâu thì không có gì thay đổi, sửa xong chạy lại cả file. File 09 → 15 chạy lại nhiều lần vẫn an toàn (theo thứ tự).
+Các file 05 → 16 chạy trong một transaction: lỗi ở đâu thì không có gì thay đổi, sửa xong chạy lại cả file. File 09 → 16 chạy lại nhiều lần vẫn an toàn (theo thứ tự).
 
 **Đổi chữ ký `place_order` ở file 06:** bản cũ (`p_branch_id, p_items, …`) bị xóa. App gọi qua `frontend/src/api/orderApi.ts`: `placeCartOrder()` (đặt từ giỏ) và `placeOrder()` (mua ngay, không đụng giỏ). `p_idempotency_key` là **uuid**: app tạo một mã cho mỗi lần đặt và gửi lại đúng mã đó khi bấm lại.
 
@@ -81,7 +84,7 @@ select tablename, rowsecurity from pg_tables where schemaname = 'public'; -- 18 
 
 -- Sau file 05, 06
 select code, latitude, longitude from public.branches;                 -- 3 dòng có tọa độ
-select * from public.vouchers;                                          -- UNIQLO10, FREESHIP
+select * from public.vouchers;                                          -- CLOUD10, FREESHIP (UNIQLO10 đã tắt từ file 16)
 select jobname, schedule from cron.job;                                 -- 2 job
 select branch_code, can_fulfill, missing_items
 from public.find_fulfilling_branches(

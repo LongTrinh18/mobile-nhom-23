@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+  <!-- iOS icon layer: white cloud + hanger hook + sparkles; the blue sky comes from icon.json -->
+  <g fill="#FFFFFF">
+    <g opacity="0.38" transform="translate(300 730) scale(0.36) translate(-500 -560)">
+      <rect x="140" y="600" width="720" height="200" rx="100"/>
+      <circle cx="280" cy="660" r="140"/><circle cx="470" cy="545" r="195"/><circle cx="690" cy="610" r="165"/>
+    </g>
+    <g transform="translate(525 590) scale(0.72) translate(-500 -560)">
+      <rect x="140" y="600" width="720" height="200" rx="100"/>
+      <circle cx="280" cy="660" r="140"/><circle cx="470" cy="545" r="195"/><circle cx="690" cy="610" r="165"/>
+      <path d="M470 380 V175 A70 70 0 1 1 593.6 220" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round"/>
+    </g>
+    <path transform="translate(200 230) scale(62)" d="M0 -1 Q0 0 1 0 Q0 0 0 1 Q0 0 -1 0 Q0 0 0 -1 Z"/>
+    <path transform="translate(810 270) scale(40)" d="M0 -1 Q0 0 1 0 Q0 0 0 1 Q0 0 -1 0 Q0 0 0 -1 Z"/>
+    <path transform="translate(850 820) scale(30)" opacity="0.75" d="M0 -1 Q0 0 1 0 Q0 0 0 1 Q0 0 -1 0 Q0 0 0 -1 Z"/>
+  </g>
+</svg>

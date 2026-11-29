@@ -1,4 +1,4 @@
-# Tổng hợp kiến thức dự án UNIQLO Mobile — Nhóm 23
+# Tổng hợp kiến thức dự án Cloud Mobile — Nhóm 23
 
 > Tài liệu gom toàn bộ kiến thức của repo `mobile-nhom-23` vào một chỗ: sản phẩm làm gì, công nghệ, cấu trúc code, luồng nghiệp vụ, database Supabase, cách chạy, kiểm thử, quy trình làm việc nhóm và các điểm còn mở.
 > Tổng hợp từ mã nguồn tại commit `ebc5b4f` (main), ngày 15/11/2026.
@@ -31,7 +31,7 @@
 
 ## 1. Sản phẩm là gì
 
-Ứng dụng di động bán quần áo **nhiều chi nhánh** (mô phỏng UNIQLO, 3 cửa hàng ở TP.HCM). Khách:
+Ứng dụng di động bán quần áo **nhiều chi nhánh** (thương hiệu Cloud, 3 cửa hàng ở TP.HCM). Khách:
 
 - xem sản phẩm theo nhóm khách hàng (Nam / Nữ / Trẻ em / Em bé), danh mục, bộ sưu tập, bán chạy;
 - xem **tồn kho từng chi nhánh** theo đúng SKU (màu + size) đang chọn;
@@ -58,8 +58,8 @@ Ngoài phạm vi (theo `docs/PROJECT_SCOPE.md`): thanh toán online thật, API 
 | Backend | **Supabase**: PostgreSQL, Data API (PostgREST), Auth, Storage, RLS, pg_cron, pgvector | Không có server riêng |
 | Thư viện Supabase | `@supabase/supabase-js` 2.x | 1 client dùng chung |
 | Lưu cục bộ | `@react-native-async-storage/async-storage` | Session, “đã xem gần đây” |
-| OAuth | `expo-web-browser`, `expo-linking`, `expo-crypto` (PKCE) | Scheme `uniqlomobile` |
-| Giao diện | Font **Be Vietnam Pro**, `@expo/vector-icons` (Ionicons), `expo-image` | Theme đỏ hồng `#FE2C55` kiểu TikTok Shop |
+| OAuth | `expo-web-browser`, `expo-linking`, `expo-crypto` (PKCE) | Scheme `cloudshop` |
+| Giao diện | Font **TikTok Sans**, `@expo/vector-icons` (Ionicons), `expo-image` | Theme Cloud: xanh `#1D63F0` + tím `#6D4AFF` (nút/banner chuyển màu), giá đỏ hồng `#E11D48`, nền nhạt `#F5F7FC`; bố cục kiểu TikTok Shop |
 | Kiểm thử | `node --test` + **PGlite** (Postgres chạy trong Node) | Test cả migration SQL |
 | Quản lý công việc | Jira (Scrum, sprint 1 tuần), GitHub PR | |
 
@@ -70,7 +70,7 @@ Ngoài phạm vi (theo `docs/PROJECT_SCOPE.md`): thanh toán online thật, API 
 ```
 mobile-nhom-23/
 ├── frontend/                      App Expo
-│   ├── app.json                   tên, scheme "uniqlomobile", package com.uniqlo.mobile
+│   ├── app.json                   tên, scheme "cloudshop", package com.cloudshop.mobile
 │   ├── .env.example               mẫu URL + publishable key (commit); .env thật KHÔNG commit
 │   ├── scripts/*.test.cjs         test tự động (auth, cart, catalog, home, product, checkout)
 │   └── src/
@@ -173,7 +173,7 @@ Thứ tự bọc ở `_layout.tsx`: `SafeAreaProvider → AuthProvider → CartP
 - Giảm số lượng luôn được phép (để sửa dòng vượt tồn); tăng phải trong giới hạn tồn và ≤ 10.
 
 ### RecentViewContext
-- Lưu tối đa **10** sản phẩm vừa xem vào AsyncStorage (`@uniqlo_recent_views`), mới nhất lên đầu, có “Xoá lịch sử”.
+- Lưu tối đa **10** sản phẩm vừa xem vào AsyncStorage (`@cloud_recent_views`), mới nhất lên đầu, có “Xoá lịch sử”.
 
 ---
 
@@ -220,7 +220,7 @@ Tồn kho: đặt đơn → `reserved +n`; hủy/hết hạn → `reserved −n`
 | Số SKU khác nhau mỗi đơn | tối đa 20 |
 | Phí giao hàng | 30.000₫ |
 | Miễn phí ship | tiền hàng sau giảm **> 500.000₫**, hoặc voucher `FREESHIP` (chỉ đơn giao) |
-| Voucher | `UNIQLO10` giảm 10% tiền hàng; `FREESHIP` miễn phí ship |
+| Voucher | `CLOUD10` giảm 10% tiền hàng; `FREESHIP` miễn phí ship |
 | Tổng tiền | `subtotal − discount + shipping_fee` (ràng buộc trong DB) |
 | Bán kính giao | 30 km từ chi nhánh (giả định “trong TP.HCM”, chưa chốt) |
 | Hạn nhận tại cửa hàng | 3 ngày kể từ `ready_for_pickup` |
@@ -264,7 +264,7 @@ Những gì file `09_fix_checkout_flow.sql` sửa (bài học rà soát):
 
 - **Email/mật khẩu:** `signUp` (gửi `full_name` trong metadata), `signInWithPassword`, `signOut({ scope: 'local' })` — chỉ đăng xuất thiết bị hiện tại.
 - **Hồ sơ:** trigger `handle_new_user` tạo `profiles` (role luôn `customer`, không lấy từ metadata). Thiếu hồ sơ → RPC `ensure_my_profile()`.
-- **Google OAuth (PKCE):** `signInWithOAuth` (bỏ chuyển hướng tự động) → `WebBrowser.openAuthSessionAsync` → Google → Supabase → deep link `uniqlomobile://auth/callback?code=…` → kiểm tra URL → `exchangeCodeForSession` → tải hồ sơ → quay đúng màn hình trước khi đăng nhập.
+- **Google OAuth (PKCE):** `signInWithOAuth` (bỏ chuyển hướng tự động) → `WebBrowser.openAuthSessionAsync` → Google → Supabase → deep link `cloudshop://auth/callback?code=…` → kiểm tra URL → `exchangeCodeForSession` → tải hồ sơ → quay đúng màn hình trước khi đăng nhập.
   - Lưu “ý định đăng nhập” vào AsyncStorage, hạn 10 phút; chỉ đổi code **một lần**.
   - Kiểm tra `/auth/v1/settings` trước để báo rõ khi Google chưa bật.
   - **Không chạy được trong Expo Go** (không sở hữu scheme riêng) → cần development build.
@@ -412,7 +412,7 @@ Sprint 1 “Week 1 Foundation”: 19–28/10/2026, 20 issue.
 | **service_role / secret key** | Khoá bỏ qua RLS — chỉ dùng ở server |
 | **PKCE** | Cơ chế OAuth an toàn cho app di động (code_verifier + code_challenge S256) |
 | **Idempotency key** | Mã duy nhất cho một lần thao tác, gửi lại không tạo bản ghi trùng |
-| **Deep link / scheme** | Liên kết mở thẳng vào app, ví dụ `uniqlomobile://auth/callback` |
+| **Deep link / scheme** | Liên kết mở thẳng vào app, ví dụ `cloudshop://auth/callback` |
 | **Development build** | Bản app tự build có native code riêng (khác Expo Go) |
 | **Mock mode** | Chạy bằng dữ liệu mẫu khi chưa cấu hình Supabase |
 | **Migration** | File SQL thay đổi database, chạy theo thứ tự, không sửa lại file đã chạy |
@@ -430,7 +430,7 @@ Sprint 1 “Week 1 Foundation”: 19–28/10/2026, 20 issue.
 4. Idempotency key được tạo khi nào, gửi lại khi nào, và server xử lý thế nào khi trùng?
 5. Khác nhau giữa `place_order` và `place_cart_order`? Vì sao xoá giỏ phải nằm cùng giao dịch?
 6. Đơn delivery chọn chi nhánh thế nào? Khi nào báo `NO_BRANCH_AVAILABLE`, khi nào `OUT_OF_DELIVERY_AREA`?
-7. Một đơn 3 món, tiền hàng 520.000₫, dùng `UNIQLO10`, giao tận nơi — tổng tiền bao nhiêu? *(Gợi ý: giảm 52.000₫ → còn 468.000₫ ≤ 500.000₫ nên tính ship 30.000₫ → 498.000₫.)*
+7. Một đơn 3 món, tiền hàng 520.000₫, dùng `CLOUD10`, giao tận nơi — tổng tiền bao nhiêu? *(Gợi ý: giảm 52.000₫ → còn 468.000₫ ≤ 500.000₫ nên tính ship 30.000₫ → 498.000₫.)*
 8. Đơn chuyển `shipping` rồi `delivery_failed` thì `quantity` và `reserved_quantity` thay đổi ra sao qua từng bước?
 9. Vì sao view phải có `security_invoker = true`?
 10. Làm sao chặn khách tự đổi `role` thành `admin` trong `profiles`?

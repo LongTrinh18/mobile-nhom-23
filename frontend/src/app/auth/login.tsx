@@ -3,6 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/ui/Text';
+import { BrandMark } from '../../components/shop/BrandMark';
 import { Button } from '../../components/shop/Button';
 import { Input } from '../../components/shop/Input';
 import { Notice } from '../../components/ui/primitives';
@@ -65,7 +66,7 @@ export default function LoginScreen() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <View style={styles.logo}><Text style={styles.logoText}>UNI{'\n'}QLO</Text></View>
+          <View style={styles.logo}><BrandMark size={64} /></View>
           <Text accessibilityRole="header" style={styles.title}>Chào mừng trở lại</Text>
           <Text style={styles.subtitle}>Đăng nhập để đặt hàng, theo dõi đơn và lưu giỏ hàng.</Text>
         </View>
@@ -109,8 +110,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   content: { padding: 20, paddingBottom: 48, gap: 16 },
   header: { marginTop: 16, gap: 8 },
-  logo: { width: 56, height: 56, backgroundColor: theme.colors.primary, borderRadius: 4, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  logoText: { color: '#fff', fontSize: 14, lineHeight: 16, fontWeight: '900', textAlign: 'center', letterSpacing: 0.5 },
+  logo: { alignSelf: 'flex-start', marginBottom: 8, borderRadius: 16, boxShadow: '0px 6px 18px rgba(74, 104, 216, 0.25)' },
   title: { fontSize: 26, fontWeight: '900', color: theme.colors.ink },
   subtitle: { fontSize: 14, color: theme.colors.muted, lineHeight: 20 },
   form: { gap: 14, backgroundColor: theme.colors.surface, padding: 16, borderRadius: theme.radius.lg, ...theme.shadow.card },

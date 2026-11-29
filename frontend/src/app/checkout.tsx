@@ -33,7 +33,7 @@ import { formatVnd, type CartItem } from '../types/shop';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 const demoVouchers: VoucherRule[] = [
-  { code: 'UNIQLO10', description: 'Giảm 10% tiền hàng', discount_type: 'percent', discount_value: 10, applies_to: 'all' },
+  { code: 'CLOUD10', description: 'Giảm 10% tiền hàng', discount_type: 'percent', discount_value: 10, applies_to: 'all' },
   { code: 'FREESHIP', description: 'Miễn phí giao hàng', discount_type: 'free_shipping', discount_value: 0, applies_to: 'delivery' },
 ];
 

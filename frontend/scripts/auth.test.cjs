@@ -6,11 +6,11 @@ const Module = require('node:module');
 const ts = require('typescript');
 const { PGlite } = require('@electric-sql/pglite');
 const root = path.join(__dirname, '..');
-const pendingKey = 'uniqlo.google-login.v1';
+const pendingKey = 'cloud.google-login.v1';
 const user = { id: '00000000-0000-4000-8000-000000000001', email: 'test@example.com' };
 const other = '00000000-0000-4000-8000-000000000002';
 const profile = { id: user.id, full_name: 'Google User', role: 'customer', branch_id: null };
-const callback = 'uniqlomobile://auth/callback';
+const callback = 'cloudshop://auth/callback';
 function loader(mocks = {}) {
   const cache = new Map();
   function load(file) {
@@ -87,7 +87,7 @@ test('Expo Go is rejected with a clear development-build instruction', async () 
 });
 test('callback validates the exact app address, code, errors and flow identifier', () => {
   const { service } = harness();
-  for (const url of ['https://evil.example/auth/callback?code=x', 'uniqlomobile://evil/callback?code=x', callback + '?access_token=x', callback + '?code=x#access_token=x', callback + '?code=x&sb_flow_id=../bad'])
+  for (const url of ['https://evil.example/auth/callback?code=x', 'cloudshop://evil/callback?code=x', callback + '?access_token=x', callback + '?code=x#access_token=x', callback + '?code=x&sb_flow_id=../bad'])
     assert.throws(() => service.parseGoogleCallback(url, callback));
   assert.throws(() => service.parseGoogleCallback(callback + '?error=access_denied', callback), service.LoginCancelled);
   assert.throws(() => service.parseGoogleCallback(callback + '?error=server_error&error_description=secret', callback), /Google không thể/);

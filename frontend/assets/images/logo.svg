@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+  <!-- Cloud logo: a soft cloud hanging from a hanger hook in a blue night-to-day sky, with sparkles.
+       Same layout as the PNG icons (assets/images/icon.png). -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A68EE"/><stop offset="1" stop-color="#80C4FF"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="0.9" cy="0.1" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cloudFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E2F0FF"/>
+    </linearGradient>
+    <filter id="halo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="35"/></filter>
+    <g id="cloud">
+      <rect x="140" y="600" width="720" height="200" rx="100"/>
+      <circle cx="280" cy="660" r="140"/><circle cx="470" cy="545" r="195"/><circle cx="690" cy="610" r="165"/>
+    </g>
+    <path id="spark" d="M0 -1 Q0 0 1 0 Q0 0 0 1 Q0 0 -1 0 Q0 0 0 -1 Z"/>
+  </defs>
+  <rect width="1000" height="1000" rx="240" fill="url(#sky)"/>
+  <rect width="1000" height="1000" rx="240" fill="url(#moon)"/>
+  <use href="#cloud" fill="#FFFFFF" opacity="0.38" transform="translate(300 730) scale(0.36) translate(-500 -560)"/>
+  <g transform="translate(525 590) scale(0.72) translate(-500 -560)">
+    <g filter="url(#halo)" opacity="0.75" fill="#FFFFFF"><use href="#cloud"/></g>
+    <use href="#cloud" fill="url(#cloudFill)"/>
+    <path d="M470 380 V175 A70 70 0 1 1 593.6 220" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round"/>
+  </g>
+  <g fill="#FFFFFF">
+    <use href="#spark" transform="translate(200 230) scale(62)"/>
+    <use href="#spark" transform="translate(290 345) scale(26)" opacity="0.8"/>
+    <use href="#spark" transform="translate(810 270) scale(40)" opacity="0.92"/>
+    <use href="#spark" transform="translate(850 820) scale(30)" opacity="0.75"/>
+  </g>
+</svg>

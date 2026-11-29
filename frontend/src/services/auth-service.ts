@@ -7,9 +7,9 @@ import type { Profile } from '../api/types';
 import { supabase } from '../lib/supabase';
 import { safeReturnTarget, targetUrl, type AppTarget } from '../navigation/routes';
 
-export const NATIVE_AUTH_CALLBACK = 'uniqlomobile://auth/callback';
+export const NATIVE_AUTH_CALLBACK = 'cloudshop://auth/callback';
 export function googleCallbackUrl() { return Platform.OS === 'web' ? Linking.createURL('auth/callback') : NATIVE_AUTH_CALLBACK; }
-const pendingKey = 'uniqlo.google-login.v1';
+const pendingKey = 'cloud.google-login.v1';
 const maxAge = 10 * 60 * 1000;
 type PendingLogin = { returnTo: string; redirectTo: string; startedAt: number };
 export class LoginCancelled extends Error {}

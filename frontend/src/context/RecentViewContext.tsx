@@ -3,7 +3,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type Product } from '../types/shop';
 
 const MAX_RECENT_ITEMS = 10;
-const RECENT_VIEW_KEY = '@uniqlo_recent_views';
+const RECENT_VIEW_KEY = '@cloud_recent_views';
+/** Key used before the app was renamed to Cloud: read once, moved to the new key, then removed. */
+const LEGACY_RECENT_VIEW_KEY = '@uniqlo_recent_views';
 
 type RecentViewApi = {
   recentItems: Product[];
@@ -17,7 +19,15 @@ export function RecentViewProvider({ children }: { children: ReactNode }) {
   const [recentItems, setRecentItems] = useState<Product[]>([]);
 
   useEffect(() => {
-    AsyncStorage.getItem(RECENT_VIEW_KEY).then((data: string | null) => {
+    AsyncStorage.getItem(RECENT_VIEW_KEY).then(async (current: string | null) => {
+      let data = current;
+      if (data === null) {
+        data = await AsyncStorage.getItem(LEGACY_RECENT_VIEW_KEY);
+        if (data !== null) {
+          await AsyncStorage.setItem(RECENT_VIEW_KEY, data);
+          await AsyncStorage.removeItem(LEGACY_RECENT_VIEW_KEY);
+        }
+      }
       if (data) {
         try {
           setRecentItems(JSON.parse(data));
@@ -39,7 +49,7 @@ export function RecentViewProvider({ children }: { children: ReactNode }) {
 
   const clearRecentItems = useCallback(() => {
     setRecentItems([]);
-    AsyncStorage.removeItem(RECENT_VIEW_KEY).catch(console.error);
+    AsyncStorage.multiRemove([RECENT_VIEW_KEY, LEGACY_RECENT_VIEW_KEY]).catch(console.error);
   }, []);
 
   return (

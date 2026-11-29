@@ -51,12 +51,12 @@ $env:REACT_NATIVE_PACKAGER_HOSTNAME = '127.0.0.1'
 
 adb devices
 npm.cmd run android:build -- --no-bundler
-adb -e shell pm list packages com.uniqlo.mobile
+adb -e shell pm list packages com.cloudshop.mobile
 adb -e reverse tcp:8084 tcp:8084
 npm.cmd run start:dev -- --lan --port 8084 --clear
 ```
 
-SDK 58 không cho dùng --port cùng --no-bundler: bước build ở trên không truyền cổng; cổng 8084 chỉ truyền khi chạy Metro bằng start:dev. Sau khi build xong, màn hình có thể chưa kết nối được cho đến khi Metro được bật. Nhấn a khi Metro sẵn sàng. Lệnh android:build sinh native project từ app.json, build và cài app com.uniqlo.mobile. Cần internet cho lần tải Gradle/SDK/NDK đầu tiên. Bản development build SDK 57 cũ cần build/cài lại để chạy SDK 58. Thư mục android/ios được sinh tự động và đã được Git bỏ qua.
+SDK 58 không cho dùng --port cùng --no-bundler: bước build ở trên không truyền cổng; cổng 8084 chỉ truyền khi chạy Metro bằng start:dev. Sau khi build xong, màn hình có thể chưa kết nối được cho đến khi Metro được bật. Nhấn a khi Metro sẵn sàng. Lệnh android:build sinh native project từ app.json, build và cài app com.cloudshop.mobile. Cần internet cho lần tải Gradle/SDK/NDK đầu tiên. Bản development build SDK 57 cũ cần build/cài lại để chạy SDK 58. Thư mục android/ios được sinh tự động và đã được Git bỏ qua.
 
 Dùng cổng 8084 để tách khỏi các Metro phục vụ bản kiểm tra SDK 57. Máy chủ cũ ở cổng 8081 (nếu còn chạy) phục vụ checkout báo cáo giao diện, không phải frontend vừa nâng SDK.
 
@@ -68,7 +68,7 @@ Nếu chỉ xem giao diện bằng Expo Go, cần Expo Go tương thích SDK 58:
 npm.cmd run start:go -- --android --port 8084 --clear
 ```
 
-Google OAuth của dự án cần development build có scheme uniqlomobile, không nghiệm thu bằng Expo Go.
+Google OAuth của dự án cần development build có scheme cloudshop, không nghiệm thu bằng Expo Go.
 
 ## Các lệnh kiểm tra của nhóm
 

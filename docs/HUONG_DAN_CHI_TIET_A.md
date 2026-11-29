@@ -1,6 +1,6 @@
 # Hướng dẫn thực hiện toàn bộ tuần 1 — Người A
 
-**Đồ án:** Mobile Nhóm 23 – UNIQLO (ứng dụng bán quần áo nhiều chi nhánh).  
+**Đồ án:** Mobile Nhóm 23 – Cloud (ứng dụng bán quần áo nhiều chi nhánh).  
 **Công nghệ:** React Native + Expo + TypeScript + Expo Router + Supabase.  
 **Nguồn:** File `Tuan_1_A(1).xlsx`, phối hợp với `Tuan_1_B(1).xlsx` và `Tuan_1_C(1).xlsx`.
 

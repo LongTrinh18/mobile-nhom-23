@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Thiết kế Use Case - UNIQLO Mobile App (Nhóm 23)</title>
+  <title>Thiết kế Use Case - Cloud Mobile App (Nhóm 23)</title>
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <style>
     :root {
@@ -59,7 +59,7 @@
 <body>
 
   <header>
-    <h1>UNIQLO MOBILE APP - THIẾT KẾ USE CASE CHUẨN</h1>
+    <h1>CLOUD MOBILE APP - THIẾT KẾ USE CASE CHUẨN</h1>
     <p>Đồ án Phát triển Ứng dụng Di động Đa chi nhánh · Nhóm 23</p>
   </header>
 
@@ -70,7 +70,7 @@
       <h2 class="card-title">1. Sơ đồ Use Case Tổng thể (UML Diagram)</h2>
       <div class="mermaid">
         graph TD
-            subgraph "SYSTEM BOUNDARY: UNIQLO Mobile System"
+            subgraph "SYSTEM BOUNDARY: Cloud Mobile System"
                 UC01["UC-01: Xem Trang chủ & Sản phẩm nổi bật"]
                 UC02["UC-02: Tìm kiếm & Lọc sản phẩm"]
                 UC03["UC-03: Xem chi tiết & Tồn kho chi nhánh"]
@@ -137,7 +137,7 @@
           <li>Hệ thống điều hướng sang màn hình Chi tiết sản phẩm (`/products/[id]`).</li>
           <li>Hệ thống tải dữ liệu hình ảnh, mô tả, bảng giá, biến thể Size/Màu và danh sách Chi nhánh.</li>
           <li>Người dùng chọn Size (M, L, XL...) và Màu sắc.</li>
-          <li>Người dùng chọn Chi nhánh nhận hàng (ví dụ: UNIQLO Vincom Bà Triệu).</li>
+          <li>Người dùng chọn Chi nhánh nhận hàng (ví dụ: Cloud Vincom Bà Triệu).</li>
           <li>Hệ thống tính toán tồn kho khả dụng: `Available Stock = Quantity - Reserved Quantity`.</li>
           <li>Hệ thống hiển thị thông tin số lượng tồn kho và khả năng thêm vào giỏ.</li>
         </ol>
@@ -162,7 +162,7 @@
           <li>Người dùng mở màn hình Giỏ hàng (`/cart`).</li>
           <li>Hệ thống hiển thị danh sách các món hàng (gồm Ảnh, Tên, Size, Màu, Chi nhánh chọn mua, SKU, Đơn giá và Tổng tiền).</li>
           <li>Người dùng có thể bấm nút `+` hoặc `−` để tăng giảm số lượng.</li>
-          <li>Người dùng nhập mã voucher (ví dụ: `UNIQLO10` hoặc `FREESHIP`) và bấm "Áp dụng".</li>
+          <li>Người dùng nhập mã voucher (ví dụ: `CLOUD10` hoặc `FREESHIP`) và bấm "Áp dụng".</li>
           <li>Hệ thống tính tiền giảm giá và cập nhật Tổng thanh toán.</li>
           <li>Người dùng bấm "Tiến hành đặt hàng →" để chuyển sang Checkout.</li>
         </ol>
@@ -233,7 +233,7 @@
   </div>
 
   <footer>
-    <p>© 2026 UNIQLO Mobile Project · Nhóm 23 · Đồ án Học phần Phát triển Ứng dụng Di động</p>
+    <p>© 2026 Cloud Mobile Project · Nhóm 23 · Đồ án Học phần Phát triển Ứng dụng Di động</p>
   </footer>
 
   <script>

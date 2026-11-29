@@ -1,4 +1,4 @@
-# Bo ma demo nguoi A - UNIQLO Mobile (N1-N7)
+# Bo ma demo nguoi A - Cloud Mobile (N1-N7)
 
 Phan cai dat nay la **overlay** tren Expo app co san, khong phai mot repo moi.
 Source path: `src/...`; script `apply_A.ps1` tu tim Expo trong repo root hoac `frontend/`.
