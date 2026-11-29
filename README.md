@@ -73,8 +73,8 @@ Lưu ý khi điền:
 
 1. Supabase → **Database → Extensions** → bật `pg_cron`.
 2. Supabase → **SQL Editor** → tab **New** → dán toàn bộ từng file rồi bấm **Run** (Ctrl + Enter), đúng thứ tự tên file:
-   `01_schema` → `02_functions` → `03_seed` → `04_rls` → `05_customer_groups` → `05_delivery_schema` → `06_home_sections` → `06_order_functions` → `07_buy_now` → `08_auth_profiles` → `09_fix_checkout_flow`
-   (app hiện tại cần đủ tới file 09; chi tiết từng file ở `database/README.md`).
+   `01_schema` → `02_functions` → `03_seed` → `04_rls` → `05_customer_groups` → `05_delivery_schema` → `06_home_sections` → `06_order_functions` → `07_buy_now` → `08_auth_profiles` → `09_fix_checkout_flow` → `10_notifications` → `11_support_chat` → `12_product_reviews` → `13_ai_assistant` → `14_resume_ai` → `15_assistant_cards`
+   (app hiện tại cần đủ tới file 15; trợ lý AI cần thêm Edge Function — xem `backend/README.md`; chi tiết từng file ở `database/README.md`).
    Kiểm tra toàn bộ migration trên máy, không cần Supabase: `cd frontend && npm run test:checkout`.
 3. Tạo tài khoản test và gán vai trò: xem `database/README.md`.
 

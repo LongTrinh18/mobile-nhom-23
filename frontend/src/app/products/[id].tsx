@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
+import { Stack, useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProductToolbar } from '../../components/navigation/ProductToolbar';
 import { CatalogStatus } from '../../components/shop/CatalogStatus';
 import { Tag } from '../../components/shop/ProductCard';
-import { ProductPicture } from '../../components/shop/ProductPicture';
+import { ProductGallery } from '../../components/shop/ProductGallery';
+import { Image } from 'expo-image';
 import { Badge, Stepper } from '../../components/ui/primitives';
 import { Price } from '../../components/ui/Price';
 import { Text } from '../../components/ui/Text';
@@ -18,16 +19,22 @@ import { useCatalog } from '../../features/catalog/useCatalog';
 import { notify } from '../../lib/feedback';
 import { hasSupabaseConfig } from '../../lib/supabase';
 import { browseTarget, firstParam, loginTarget, productTarget, routeContext, type AppTarget, type RouteParams } from '../../navigation/routes';
+import { getMyReviewableItems, getProductReviews, getRatingSummary } from '../../api/reviewApi';
+import type { ProductReview, RatingSummary } from '../../api/types';
+import { RatingOverview, ReviewItem, Stars } from '../../components/reviews/ReviewParts';
+import { formatRating } from '../../services/reviews';
+import { imageForColor } from '../../services/product-images';
 import { variantPurchaseLimit } from '../../services/product-purchase';
 import { theme } from '../../theme/theme';
 
-function Option({ label, selected, available, onPress, disabled, color }: {
-  label: string; selected: boolean; available: boolean; onPress: () => void; disabled?: boolean; color?: string;
+function Option({ label, selected, available, onPress, disabled, color, imageUrl }: {
+  label: string; selected: boolean; available: boolean; onPress: () => void; disabled?: boolean; color?: string; imageUrl?: string;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label + (available ? '' : ', hết hàng')}
     accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
     style={[styles.option, selected && styles.optionOn, !available && !selected && styles.optionOff]}>
-    {color && <View style={[styles.optionDot, { backgroundColor: color }, swatchNeedsBorder(color) && styles.dotBorder]} />}
+    {imageUrl ? <Image source={{ uri: imageUrl }} style={styles.optionImage} contentFit="cover" cachePolicy="memory-disk" accessible={false} />
+      : color && <View style={[styles.optionDot, { backgroundColor: color }, swatchNeedsBorder(color) && styles.dotBorder]} />}
     <Text style={[styles.optionText, selected && styles.optionTextOn, !available && !selected && styles.optionTextOff]}>{label}</Text>
   </Pressable>;
 }
@@ -55,6 +62,21 @@ function ProductDetailContent({ id, params }: { id: string; params: RouteParams 
   useEffect(() => {
     if (product) addRecentItem(product);
   }, [product, addRecentItem]);
+
+  // Reviews: summary, the 2 newest, and whether this customer can (still) review it
+  const [reviews, setReviews] = useState<{ summary: RatingSummary | null; latest: ProductReview[]; canReview: boolean; reviewed: boolean } | null>(null);
+  useFocusEffect(useCallback(() => {
+    if (!hasSupabaseConfig) return;
+    let active = true;
+    Promise.all([getRatingSummary(id), getProductReviews(id, { limit: 2 }),
+      userId ? getMyReviewableItems().catch(() => []) : Promise.resolve([])])
+      .then(([summary, latest, mine]) => {
+        const item = mine.find(row => row.product_id === id);
+        if (active) setReviews({ summary, latest, canReview: Boolean(item), reviewed: Boolean(item?.review_id) });
+      })
+      .catch(() => { if (active) setReviews(null); });
+    return () => { active = false; };
+  }, [id, userId]));
 
   const variant = product?.variants.find(item => item.id === skuId) ?? product?.variants[0];
   const size = variant?.size ?? '', color = variant?.color ?? '';
@@ -91,7 +113,7 @@ function ProductDetailContent({ id, params }: { id: string; params: RouteParams 
     setAdding(true); setAdded(false);
     try {
       await addItem({ productId: product.id, productName: product.name, skuId: variant.id, skuCode: variant.sku,
-        size: variant.size, color: variant.color, unitPriceVnd: product.priceVnd, imageUrl: product.imageUrl }, effectiveQuantity);
+        size: variant.size, color: variant.color, unitPriceVnd: product.priceVnd, imageUrl: imageForColor(product, variant.color) ?? product.imageUrl }, effectiveQuantity);
       setAdded(true);
     } catch (e) { notify('Chưa thêm được sản phẩm', cartErrorMessage(e)); }
     finally { setAdding(false); }
@@ -103,7 +125,8 @@ function ProductDetailContent({ id, params }: { id: string; params: RouteParams 
     router.push((hasSupabaseConfig && !userId ? loginTarget(destination) : destination) as never);
   }
   return <View style={styles.screen}>
-    <Stack.Screen options={{ header: () => <ProductToolbar product={product} /> }} />
+    <Stack.Screen options={{ header: () => <ProductToolbar product={product} variantId={variant?.id}
+      imageUrl={product ? imageForColor(product, color) : undefined} colorLabel={color && size ? color + ' · ' + size : undefined} /> }} />
     {loading || error || !data ? <CatalogStatus loading={loading} error={error} retry={retry} />
       : !product ? <View style={styles.missing}>
         <Ionicons name="search-outline" size={48} color={theme.colors.subtle} />
@@ -111,7 +134,7 @@ function ProductDetailContent({ id, params }: { id: string; params: RouteParams 
         <Pressable accessibilityRole="button" onPress={() => router.dismissTo(browseTarget(params) as never)}><Text style={styles.link}>Xem sản phẩm khác</Text></Pressable>
       </View> : <>
         <ScrollView contentContainerStyle={styles.content}>
-          <ProductPicture product={product} style={styles.picture} />
+          <ProductGallery key={color} product={product} color={color} style={styles.picture} />
 
           <View style={[styles.block, styles.priceBlock]}>
             <View style={styles.priceRow}>
@@ -120,6 +143,11 @@ function ProductDetailContent({ id, params }: { id: string; params: RouteParams 
               {discount > 0 && <Tag label={'-' + discount + '%'} />}
             </View>
             <Text accessibilityRole="header" style={styles.name}>{product.name}</Text>
+            {!!product.rating?.count && <Pressable accessibilityRole="button" accessibilityLabel={`${formatRating(product.rating.avg)} sao, ${product.rating.count} đánh giá`}
+              onPress={() => router.push({ pathname: '/reviews/[productId]', params: { productId: product.id } })} style={styles.ratingLine}>
+              <Stars value={product.rating.avg} size={13} />
+              <Text style={styles.ratingText}>{formatRating(product.rating.avg)} · {product.rating.count} đánh giá</Text>
+            </Pressable>}
             <View style={styles.tagRow}>
               <Tag tone="success" label={limit > 0 ? 'Còn hàng tại ' + storesWithStock + ' cửa hàng' : 'Tạm hết hàng'} />
               <Tag tone="neutral" label="Trả tiền khi nhận" />
@@ -133,7 +161,7 @@ function ProductDetailContent({ id, params }: { id: string; params: RouteParams 
               <Text style={styles.selectedText}>Đã chọn: {color} · {size}</Text>
             </View>
             <Text style={styles.label}>Màu sắc</Text>
-            <View style={styles.options}>{colors.map(value => <Option key={value} label={value} color={swatchColor(value)}
+            <View style={styles.options}>{colors.map(value => <Option key={value} label={value} color={swatchColor(value)} imageUrl={imageForColor(product, value)}
               selected={color === value} available={colorAvailable(value)} disabled={busy} onPress={() => choose(value, size)} />)}</View>
             <Text style={styles.label}>Kích thước</Text>
             <View style={styles.options}>{sizes.map(value => <Option key={value} label={value}
@@ -166,6 +194,26 @@ function ProductDetailContent({ id, params }: { id: string; params: RouteParams 
             </View>)}
           </View>
 
+          {hasSupabaseConfig && <View style={styles.block}>
+            <View style={styles.blockHeader}>
+              <Text style={styles.blockTitle}>Đánh giá sản phẩm</Text>
+              {!!reviews?.summary?.review_count && <Pressable accessibilityRole="button" hitSlop={8}
+                onPress={() => router.push({ pathname: '/reviews/[productId]', params: { productId: product.id } })}>
+                <Text style={styles.link}>Xem tất cả ({reviews.summary.review_count}) ›</Text>
+              </Pressable>}
+            </View>
+            {reviews?.summary ? <RatingOverview summary={reviews.summary} />
+              : <Text style={styles.meta}>Chưa có đánh giá. Mua và nhận hàng để là người đầu tiên đánh giá.</Text>}
+            {reviews?.latest.map(review => <ReviewItem key={review.id} review={review} mine={Boolean(userId && review.user_id === userId)}
+              onEdit={() => router.push({ pathname: '/reviews/write', params: { productId: product.id } })} />)}
+            {reviews?.canReview && <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/reviews/write', params: { productId: product.id } })}
+              style={styles.reviewCta}>
+              <Ionicons name={reviews.reviewed ? 'create-outline' : 'star-outline'} size={18} color={theme.colors.primary} />
+              <Text style={styles.reviewCtaText}>{reviews.reviewed ? 'Sửa đánh giá của bạn' : 'Bạn đã mua sản phẩm này — viết đánh giá'}</Text>
+              <Ionicons name="chevron-forward" size={16} color={theme.colors.primary} />
+            </Pressable>}
+          </View>}
+
           {!!product.description && <View style={styles.block}>
             <Text style={styles.blockTitle}>Mô tả sản phẩm</Text>
             <Text style={styles.description}>{product.description}</Text>
@@ -185,9 +233,9 @@ function ProductDetailContent({ id, params }: { id: string; params: RouteParams 
               <Text style={styles.iconLabel}>Giỏ hàng</Text>
               {count > 0 && <View style={styles.badge}><Text style={styles.badgeText}>{count > 99 ? '99+' : count}</Text></View>}
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Hỏi trợ lý" onPress={() => router.push({ pathname: '/chatbot', params: { productId: product.id } })} style={styles.iconAction}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Chat với cửa hàng về sản phẩm này" onPress={() => router.push({ pathname: '/chatbot', params: { productId: product.id } })} style={styles.iconAction}>
               <Ionicons name="chatbubble-ellipses-outline" size={22} color={theme.colors.ink} />
-              <Text style={styles.iconLabel}>Tư vấn</Text>
+              <Text style={styles.iconLabel}>Chat</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Thêm vào giỏ hàng" disabled={!canAdd} accessibilityState={{ disabled: !canAdd }}
               onPress={add} style={({ pressed }) => [styles.action, styles.addAction, !canAdd && styles.disabled, pressed && styles.pressed]}>
@@ -211,6 +259,10 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8, rowGap: 4 },
   name: { fontSize: 16, lineHeight: 23, fontWeight: '600', color: theme.colors.ink },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  ratingLine: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
+  ratingText: { fontSize: 12, color: theme.colors.muted },
+  reviewCta: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: theme.radius.md, backgroundColor: theme.colors.primarySoft },
+  reviewCtaText: { flex: 1, fontSize: 13, fontWeight: '600', color: theme.colors.primary },
   blockHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   blockTitle: { fontSize: 15, fontWeight: '700', color: theme.colors.ink },
   selectedText: { fontSize: 12, color: theme.colors.muted, flexShrink: 1, textAlign: 'right' },
@@ -221,6 +273,7 @@ const styles = StyleSheet.create({
   optionOn: { borderColor: theme.colors.primary, backgroundColor: theme.colors.primarySoft },
   optionOff: { opacity: 0.55, borderStyle: 'dashed', borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface },
   optionDot: { width: 14, height: 14, borderRadius: 7 },
+  optionImage: { width: 26, height: 26, borderRadius: 4, marginLeft: -6, backgroundColor: theme.colors.canvas },
   dotBorder: { borderWidth: 1, borderColor: theme.colors.borderStrong },
   optionText: { fontSize: 13, color: theme.colors.ink },
   optionTextOn: { color: theme.colors.primary, fontWeight: '600' },

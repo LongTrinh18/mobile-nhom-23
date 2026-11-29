@@ -11,7 +11,8 @@ import { shareProduct } from '../../services/product-share';
 import { theme } from '../../theme/theme';
 import type { Product } from '../../types/shop';
 
-export function ProductToolbar({ product }: { product?: Product }) {
+/** imageUrl / variantId / colorLabel describe the colour on screen, so the shared photo and link match it. */
+export function ProductToolbar({ product, variantId, imageUrl, colorLabel }: { product?: Product; variantId?: string; imageUrl?: string; colorLabel?: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const goBack = useLogicalBack();
@@ -22,7 +23,12 @@ export function ProductToolbar({ product }: { product?: Product }) {
   async function share() {
     if (!product || busy.current) return;
     busy.current = true; setSharing(true);
-    try { if (await shareProduct(product) === 'copied') Alert.alert('Đã sao chép liên kết', 'Bạn có thể dán liên kết sản phẩm để chia sẻ.'); }
+    try {
+      const outcome = await shareProduct({ id: product.id, name: product.name, priceVnd: product.priceVnd,
+        imageUrl: imageUrl ?? product.imageUrl, variantId, detail: colorLabel });
+      if (outcome === 'copied') Alert.alert('Đã sao chép liên kết', 'Bạn có thể dán liên kết sản phẩm để chia sẻ.');
+      if (outcome === 'shared-image') Alert.alert('Đã gửi ảnh sản phẩm', 'Tên, giá và liên kết sản phẩm đã được sao chép. Dán vào tin nhắn để người nhận mở đúng sản phẩm.');
+    }
     catch (error) { Alert.alert('Chưa chia sẻ được', error instanceof Error ? error.message : 'Vui lòng thử lại.'); }
     finally { busy.current = false; setSharing(false); }
   }
@@ -40,7 +46,7 @@ export function ProductToolbar({ product }: { product?: Product }) {
         <Ionicons name="bag-handle-outline" size={25} color={theme.colors.ink} />
         {count > 0 && <View style={styles.badge}><Text style={styles.badgeText}>{count > 99 ? '99+' : count}</Text></View>}
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Chatbot AI" style={styles.button}
+      <Pressable accessibilityRole="button" accessibilityLabel="Chat với cửa hàng" style={styles.button}
         onPress={() => router.push({ pathname: '/chatbot', params: { ...routeContext(params), productId: product?.id ?? '' } })}>
         <Ionicons name="chatbubbles-outline" size={25} color={theme.colors.ink} />
       </Pressable>

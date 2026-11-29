@@ -3,7 +3,7 @@ type StaticPath = '/' | '/products' | '/cart' | '/checkout' | '/orders' | '/noti
 export type AppTarget = { pathname: StaticPath; params?: Record<string, string> }
   | { pathname: '/products/[id]'; params: Record<string, string> & { id: string } };
 export function firstParam(value: string | string[] | undefined) { return (Array.isArray(value) ? value[0] : value) ?? ''; }
-const contextKeys = ['origin', 'audience', 'feed', 'collection', 'section', 'q', 'productId', 'variantId', 'quantity', 'mode'] as const;
+const contextKeys = ['origin', 'audience', 'feed', 'collection', 'section', 'q', 'productId', 'variantId', 'quantity', 'mode', 'orderId'] as const;
 export function routeContext(params: RouteParams): Record<string, string> {
   return Object.fromEntries(contextKeys.map(key => [key, firstParam(params[key])]).filter(([, value]) => value && value.length <= 500));
 }
@@ -36,7 +36,7 @@ export function safeReturnTarget(raw: string): AppTarget {
   const context = routeContext(params);
   const detail = pathname.match(/^\/products\/([a-zA-Z0-9-]+)$/);
   if (detail) return productTarget(detail[1], context);
-  const allowed = ['/', '/products', '/cart', '/checkout', '/orders', '/notifications', '/account'];
+  const allowed = ['/', '/products', '/cart', '/checkout', '/orders', '/notifications', '/account', '/chatbot'];
   return allowed.includes(pathname) ? { pathname: pathname as StaticPath, params: context } : { pathname: '/account' };
 }
 export function loginTarget(destination: AppTarget): AppTarget {

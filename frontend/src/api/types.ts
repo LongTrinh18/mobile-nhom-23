@@ -176,7 +176,7 @@ export interface OrderItem {
 
 export interface OrderDetail extends Order {
   branch: Pick<Branch, 'code' | 'name' | 'address'>;
-  items: (OrderItem & { variant: Pick<Variant, 'sku' | 'color_name' | 'size'> & {
+  items: (OrderItem & { variant: Pick<Variant, 'sku' | 'color_code' | 'color_name' | 'size'> & {
     product: { code: string; name: string };
   } })[];
 }
@@ -234,6 +234,56 @@ export interface BranchFulfillment {
   missing_items: { variant_id: string; sku: string; requested: number; available: number }[];
 }
 
+/** Một dòng bảng notifications (file 10): tạo tự động khi đơn đổi trạng thái */
+export interface AppNotification {
+  id: string;
+  user_id: string;
+  order_id: string | null;
+  /** set for kind 'support_message' (file 11): opens the chat */
+  support_conversation_id?: string | null;
+  kind: 'order_status' | 'support_message';
+  status: OrderStatus | null;   // trạng thái đơn lúc báo
+  title: string;
+  body: string;
+  read_at: string | null;       // null = chưa đọc
+  created_at: string;
+}
+
+/** Chat khách ↔ nhân viên (file 11) */
+export interface SupportConversation {
+  id: string;
+  customer_id: string;
+  customer_name: string;
+  branch_id: string | null;       // null = hỏi chung, mọi quản lý đều thấy
+  order_id: string | null;
+  status: 'open' | 'closed';
+  assigned_staff_id: string | null;
+  last_message_at: string;
+  last_message_preview: string | null;
+  last_sender_role: 'customer' | 'staff' | 'assistant' | null;
+  /** file 13: 'ai' = the assistant answers first; 'staff' = handed off / taken over */
+  handled_by?: 'ai' | 'staff';
+  handoff_reason?: string | null;
+  handoff_at?: string | null;
+  customer_unread: number;
+  staff_unread: number;
+  created_at: string;
+}
+
+export interface SupportMessage {
+  id: string;
+  conversation_id: string;
+  sender_id: string | null;
+  sender_role: 'customer' | 'staff' | 'assistant';
+  sender_name: string;
+  body: string;
+  product_id: string | null;      // thẻ sản phẩm đính kèm (sản phẩm đầu tiên)
+  /** file 15: tối đa 3 thẻ sản phẩm trong một tin (trợ lý AI gợi ý) */
+  product_ids?: string[];
+  order_id: string | null;        // thẻ đơn hàng đính kèm
+  created_at: string;
+}
+
 export interface Voucher {
   code: string;
   description: string;
@@ -256,9 +306,39 @@ export interface Collection {
 export interface ProductReview {
   id: string;
   product_id: string;
-  user_id: string | null;
+  user_id: string | null;       // null = đánh giá mẫu
   reviewer_name: string;
   rating: number;               // 1–5
   content: string | null;
   created_at: string;
+  // file 12
+  order_id?: string | null;
+  variant_id?: string | null;
+  variant_label?: string | null; // "Đen · M" lúc mua
+  tags?: string[];
+  is_hidden?: boolean;
+  updated_at?: string | null;
+}
+
+/** product_rating_summary (file 12) */
+export interface RatingSummary {
+  product_id: string;
+  review_count: number;
+  rating_avg: number | string;  // numeric có thể về dạng chuỗi
+  star_5: number; star_4: number; star_3: number; star_2: number; star_1: number;
+  with_content: number;
+}
+
+/** get_my_reviewable_items (file 12): sản phẩm đã nhận, kèm đánh giá của mình nếu có */
+export interface ReviewableItem {
+  product_id: string;
+  product_name: string;
+  variant_id: string;
+  variant_label: string;
+  color_code: string;
+  order_id: string;
+  order_code: string;
+  received_at: string;
+  review_id: string | null;
+  rating: number | null;
 }

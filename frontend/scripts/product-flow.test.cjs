@@ -79,7 +79,8 @@ test('buy-now preview validates product/variant ownership and uses the selected 
 });
 test('native sharing opens the share sheet with a deep link containing only the product ID', async () => {
   let payload;
-  const share = loader({ 'expo-linking': { createURL: value => 'uniqlomobile://' + value.slice(1) }, 'react-native': {
+  // No photo → the plain text share (expo-clipboard / expo-sharing are only used to send a photo).
+  const share = loader({ 'expo-linking': { createURL: value => 'uniqlomobile://' + value.slice(1) }, 'expo-clipboard': {}, 'expo-sharing': {}, 'react-native': {
     Platform: { OS: 'android' }, Share: { dismissedAction: 'dismissed', share: async value => { payload = value; return { action: 'shared' }; } },
   } })('src/services/product-share.ts');
   assert.equal(await share.shareProduct(product), 'shared');

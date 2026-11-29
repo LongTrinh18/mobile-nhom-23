@@ -37,3 +37,21 @@ export async function updateMyProfile(
   if (!user) throw new ApiError('NOT_AUTHENTICATED', 'Bạn cần đăng nhập');
   return unwrap(await db().from('profiles').update(patch).eq('id', user.id).select().single());
 }
+
+/** Đổi mật khẩu cho tài khoản email đang đăng nhập (Supabase Auth). */
+export async function changeMyPassword(password: string): Promise<void> {
+  const { error } = await db().auth.updateUser({ password });
+  if (error) throw new ApiError('UNKNOWN', passwordErrorMessage(error), error);
+}
+
+/** Câu báo lỗi tiếng Việt cho các mã lỗi đổi mật khẩu của Supabase Auth. */
+export function passwordErrorMessage(error: unknown): string {
+  const code = error && typeof error === 'object' && 'code' in error ? String((error as { code: unknown }).code) : '';
+  const message = error instanceof Error ? error.message : '';
+  if (code === 'same_password' || /different from the old/i.test(message)) return 'Mật khẩu mới phải khác mật khẩu hiện tại.';
+  if (code === 'weak_password' || /weak|at least/i.test(message)) return 'Mật khẩu quá yếu. Hãy dùng ít nhất 6 ký tự, kết hợp chữ và số.';
+  if (code === 'reauthentication_needed' || /reauthenticat/i.test(message)) return 'Vì bảo mật, vui lòng đăng xuất rồi đăng nhập lại trước khi đổi mật khẩu.';
+  if (code === 'session_not_found' || /session/i.test(message)) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+  if (/network|fetch|timeout/i.test(message)) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+  return 'Chưa đổi được mật khẩu. Vui lòng thử lại.';
+}

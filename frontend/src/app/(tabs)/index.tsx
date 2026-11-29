@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useTabBarInset } from '../../components/navigation/AppTabBar';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
@@ -107,6 +108,7 @@ export default function HomeScreen() {
   const [pageWidth, setPageWidth] = useState(window.width);
   const [activeIndex, setActiveIndex] = useState(0);
   const pager = useRef<ScrollViewInstance>(null);
+  const tabInset = useTabBarInset();
   useEffect(() => {
     pager.current?.scrollTo({ x: activeIndex * pageWidth, animated: false });
   }, [pageWidth, activeIndex]);
@@ -127,7 +129,7 @@ export default function HomeScreen() {
         setActiveIndex(Math.max(0, Math.min(customerGroups.length - 1, index)));
       }}>
       {customerGroups.map((group, index) => <ScrollView key={group.key} style={{ width: pageWidth }}
-        contentContainerStyle={styles.pageContent} nestedScrollEnabled showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.pageContent, { paddingBottom: 24 + tabInset }]} nestedScrollEnabled showsVerticalScrollIndicator={false}
         accessibilityElementsHidden={activeIndex !== index} importantForAccessibility={activeIndex === index ? 'auto' : 'no-hide-descendants'}>
         <GroupPage group={group} catalog={catalog} merchandising={merchandising} showRecent={index === activeIndex} />
       </ScrollView>)}

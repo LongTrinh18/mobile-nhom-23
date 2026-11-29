@@ -41,7 +41,9 @@ export async function placeCartOrder(input: PlaceOrderInput): Promise<PlaceOrder
 
 export type OrderListItem = Order & {
   branch: Pick<Branch, 'code' | 'name' | 'address'> | null;
-  items: { quantity: number }[];
+  /** Enough per line to show its photo (colour) and name on the order card */
+  items: { quantity: number; product_id: string;
+    variant: { color_code: string; color_name: string; size: string; product: { name: string } | null } | null }[];
 };
 
 /**
@@ -50,7 +52,7 @@ export type OrderListItem = Order & {
  */
 export async function getOrders(status?: OrderStatus): Promise<OrderListItem[]> {
   let q = db().from('orders')
-    .select('*, branch:branches(code, name, address), items:order_items(quantity)')
+    .select('*, branch:branches(code, name, address), items:order_items(quantity, product_id, variant:product_variants(color_code, color_name, size, product:products(name)))')
     .order('created_at', { ascending: false });
   if (status) q = q.eq('status', status);
   return unwrap(await q) as unknown as OrderListItem[];
@@ -61,7 +63,7 @@ export async function getOrderDetail(orderId: string): Promise<OrderDetail> {
     await db().from('orders')
       .select(`*,
         branch:branches(code, name, address),
-        items:order_items(*, variant:product_variants(sku, color_name, size, product:products(code, name)))`)
+        items:order_items(*, variant:product_variants(sku, color_code, color_name, size, product:products(code, name)))`)
       .eq('id', orderId)
       .single(),
   ) as unknown as OrderDetail;

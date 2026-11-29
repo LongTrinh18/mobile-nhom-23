@@ -1,5 +1,6 @@
 import type { CartItem, Catalog } from '../types/shop';
 import { firstParam, type RouteParams } from '../navigation/routes';
+import { imageForColor } from './product-images';
 export type BuyNowDraft = { productId: string; variantId: string; quantity: number };
 export function parseCheckoutIntent(params: RouteParams): { kind: 'cart' } | { kind: 'buy-now'; draft: BuyNowDraft } | { kind: 'invalid' } {
   const mode = firstParam(params.mode);
@@ -26,6 +27,6 @@ export function buyNowItem(catalog: Catalog, draft: BuyNowDraft, branchId: strin
   const available = branch ? catalog.stock.find(row => row.skuId === variant.id && row.branchId === branch.id)?.quantity ?? 0 : 0;
   return { key: 'buy-now:' + variant.id, productId: product.id, productName: product.name,
     skuId: variant.id, skuCode: variant.sku, size: variant.size, color: variant.color,
-    branchId: branch?.id ?? '', branchName: branch?.name ?? 'Chưa chọn chi nhánh', imageUrl: product.imageUrl,
+    branchId: branch?.id ?? '', branchName: branch?.name ?? 'Chưa chọn chi nhánh', imageUrl: imageForColor(product, variant.color) ?? product.imageUrl,
     unitPriceVnd: product.priceVnd, quantity: draft.quantity, maxAvailable: Math.min(10, Math.max(0, available)) };
 }

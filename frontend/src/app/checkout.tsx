@@ -17,6 +17,7 @@ import { Price } from '../components/ui/Price';
 import { useAuth } from '../context/AuthContext';
 import { cartErrorMessage, useCart } from '../context/CartContext';
 import { useCatalog } from '../features/catalog/useCatalog';
+import { addressForCoords, useDeviceLocation } from '../features/location/useDeviceLocation';
 import { notify } from '../lib/feedback';
 import { hasSupabaseConfig } from '../lib/supabase';
 import { uuidv4 } from '../lib/uuid';
@@ -25,6 +26,7 @@ import {
   checkBranches, normalizePhone, normalizeVoucherCode, orderSignature, quoteOrder, validateCustomer, voucherProblem,
   type FulfillmentType, type VoucherRule,
 } from '../services/checkout';
+import { MAX_DELIVERY_KM, coordsKey, formatDistance, planDelivery, rankBranches, type Coords } from '../services/location';
 import { buyNowItem, parseCheckoutIntent } from '../services/product-purchase';
 import { theme } from '../theme/theme';
 import { formatVnd, type CartItem } from '../types/shop';
@@ -73,6 +75,10 @@ export default function CheckoutScreen() {
   const [name, setName] = useState<string | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
   const [address, setAddress] = useState('');
+  const location = useDeviceLocation();
+  // GPS point attached to a delivery order; only set when the customer taps "Dùng vị trí hiện tại"
+  const [deliveryCoords, setDeliveryCoords] = useState<Coords | null>(null);
+  const [fillingAddress, setFillingAddress] = useState(false);
   const [note, setNote] = useState('');
   const [voucherInput, setVoucherInput] = useState('');
   const [voucherCode, setVoucherCode] = useState<string | null>(null);
@@ -96,11 +102,17 @@ export default function CheckoutScreen() {
   const branches = data?.branches ?? cart.branches;
   const checks = data ? checkBranches(data, lines.map(line => ({ skuId: line.skuId, skuCode: line.skuCode, quantity: line.quantity }))) : [];
   const checkOf = (id: string) => checks.find(check => check.branchId === id);
-  const preferred = !direct && cart.branchId && checkOf(cart.branchId)?.canFulfill ? cart.branchId : checks.find(check => check.canFulfill)?.branchId;
+  const ranked = rankBranches(branches, location.coords);
+  const nearestId = location.coords ? ranked.find(item => item.distanceKm != null)?.branch.id : undefined;
+  // With a location the nearest store that has everything wins; otherwise keep the cart's store when it can fulfil.
+  const nearestFulfilling = location.coords ? ranked.find(item => checkOf(item.branch.id)?.canFulfill)?.branch.id : undefined;
+  const preferred = nearestFulfilling
+    ?? (!direct && cart.branchId && checkOf(cart.branchId)?.canFulfill ? cart.branchId : checks.find(check => check.canFulfill)?.branchId);
   const branchId = pickedBranch || preferred || cart.branchId || '';
   const branch = branches.find(item => item.id === branchId);
   const branchCheck = checkOf(branchId);
   const anyBranchCanFulfill = checks.some(check => check.canFulfill);
+  const delivery = planDelivery(branches, deliveryCoords, id => Boolean(checkOf(id)?.canFulfill));
 
   const voucher = voucherCode ? vouchers.list.find(item => item.code === voucherCode) : undefined;
   const voucherIssue = voucherCode ? voucherProblem(voucher, type) : null;
@@ -110,6 +122,8 @@ export default function CheckoutScreen() {
   const errors = validateCustomer({ name: nameValue, phone: phoneValue, address, type });
   const stockProblem = type === 'pickup'
     ? (branchCheck && !branchCheck.canFulfill ? 'Cửa hàng này không đủ hàng. Hãy chọn cửa hàng khác hoặc giao tận nơi.' : !branchId ? 'Vui lòng chọn cửa hàng nhận hàng.' : '')
+    : delivery.kind === 'out-of-area' ? `Vị trí giao cách cửa hàng gần nhất ${formatDistance(delivery.nearestKm)}, ngoài vùng giao ${MAX_DELIVERY_KM} km.`
+    : delivery.kind === 'no-stock' && data && lines.length ? `Không cửa hàng nào trong vòng ${MAX_DELIVERY_KM} km đủ hàng cho cả đơn.`
     : (data && lines.length && !anyBranchCanFulfill ? 'Không cửa hàng nào đủ hàng cho cả đơn. Hãy giảm số lượng hoặc bỏ bớt món.' : '');
   const busy = placing || cart.loading;
   const destination: AppTarget = { pathname: '/checkout', params: routeContext(params) };
@@ -123,6 +137,23 @@ export default function CheckoutScreen() {
     setVoucherError(''); setVoucherCode(code);
   }
 
+  async function findNearestStore() {
+    // A new location re-picks the nearest store that has everything, even after a manual choice.
+    if (await location.locate()) { setPickedBranch(''); setLocalError(null); }
+  }
+
+  async function fillFromCurrentLocation() {
+    const coords = await location.locate();
+    if (!coords) return;
+    setDeliveryCoords(coords); setLocalError(null);
+    if (address.trim()) return;
+    setFillingAddress(true);
+    const text = await addressForCoords(coords);
+    setFillingAddress(false);
+    // Never overwrite what the customer typed while the lookup was running.
+    if (text) setAddress(current => current.trim() ? current : text);
+  }
+
   async function confirmOrder() {
     setSubmitted(true);
     if (placing || busy || intent.kind === 'invalid' || !lines.length) return;
@@ -131,7 +162,8 @@ export default function CheckoutScreen() {
 
     const usableVoucher = voucher && !voucherIssue ? voucher.code : undefined;
     const orderLines = lines.map(line => ({ skuId: line.skuId, skuCode: line.skuCode, quantity: line.quantity }));
-    const signature = orderSignature({ type, branchId, address, voucher: usableVoucher, lines: orderLines });
+    const sendCoords = type === 'delivery' ? deliveryCoords : null;
+    const signature = orderSignature({ type, branchId, address, voucher: usableVoucher, lines: orderLines, coords: coordsKey(sendCoords) });
     // Re-sending the same order re-uses its key, so a retry after a timeout never creates a second order.
     if (attempt.current?.signature !== signature) attempt.current = { signature, key: uuidv4() };
     const customer = {
@@ -141,6 +173,8 @@ export default function CheckoutScreen() {
       idempotencyKey: attempt.current.key,
       branchId: type === 'pickup' ? branchId : undefined,
       deliveryAddress: type === 'delivery' ? address.trim() : undefined,
+      deliveryLat: sendCoords?.lat,
+      deliveryLng: sendCoords?.lng,
       voucherCode: usableVoucher,
       note: note.trim() || undefined,
     };
@@ -193,17 +227,26 @@ export default function CheckoutScreen() {
         </Card>
 
         {type === 'pickup' ? <Card>
-          <SectionTitle step={2} title="Chọn cửa hàng" />
-          {branches.map(item => {
+          <SectionTitle step={2} title="Chọn cửa hàng" right={<Button size="sm" variant="outline" icon="locate-outline"
+            title={location.coords ? 'Cập nhật vị trí' : 'Gần tôi'} loading={location.status === 'locating'} disabled={location.status === 'locating'}
+            accessibilityLabel="Tìm cửa hàng gần vị trí của tôi" onPress={() => { void findNearestStore(); }} />} />
+          {!!location.message && <Notice tone="warning" action={location.canOpenSettings
+            ? <Pressable accessibilityRole="button" onPress={location.openSettings}><Text style={styles.link}>Mở Cài đặt</Text></Pressable> : undefined}>
+            {location.message}</Notice>}
+          {ranked.map(({ branch: item, distanceKm }) => {
             const check = checkOf(item.id);
             const selected = item.id === branchId;
             return <Pressable key={item.id} accessibilityRole="radio" accessibilityState={{ checked: selected }}
-              accessibilityLabel={item.name + (check?.canFulfill ? ', đủ hàng' : ', thiếu hàng')}
+              accessibilityLabel={item.name + (distanceKm != null ? ', cách ' + formatDistance(distanceKm) : '') + (check?.canFulfill ? ', đủ hàng' : ', thiếu hàng')}
               onPress={() => { setPickedBranch(item.id); setLocalError(null); }} style={[styles.branch, selected && styles.branchOn]}>
               <View style={[styles.radio, selected && styles.radioOn]}>{selected && <View style={styles.radioDot} />}</View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.branchName}>{item.name}</Text>
                 {!!item.address && <Text style={styles.branchAddr} numberOfLines={2}>{item.address}</Text>}
+                {distanceKm != null && <View style={styles.distanceRow}>
+                  <Ionicons name="navigate-outline" size={12} color={theme.colors.primary} />
+                  <Text style={styles.distance}>Cách {formatDistance(distanceKm)}{item.id === nearestId ? ' · gần bạn nhất' : ''}</Text>
+                </View>}
                 {selected && check && !check.canFulfill && <Text style={styles.missing}>
                   Thiếu: {check.missing.map(m => `${m.skuCode} (còn ${m.available}/${m.requested})`).join(', ')}
                 </Text>}
@@ -216,9 +259,24 @@ export default function CheckoutScreen() {
           <SectionTitle step={2} title="Địa chỉ giao hàng" />
           <Input label="Địa chỉ nhận hàng *" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, TP.HCM" multiline icon="location-outline"
             value={address} onChangeText={setAddress} error={submitted ? errors.address : undefined} autoComplete="street-address" />
-          {anyBranchCanFulfill || !data
-            ? <Notice tone="info">Cửa hàng còn đủ hàng sẽ giao cho bạn (chỉ giao trong TP.HCM).</Notice>
-            : <Notice tone="danger">Không cửa hàng nào đủ hàng cho cả đơn. Hãy giảm số lượng hoặc bỏ bớt món.</Notice>}
+          {!deliveryCoords && <Button variant="outline" size="sm" icon="locate-outline" title="Dùng vị trí hiện tại"
+            loading={location.status === 'locating' || fillingAddress} disabled={location.status === 'locating' || fillingAddress}
+            onPress={() => { void fillFromCurrentLocation(); }} />}
+          {!!location.message && !deliveryCoords && <Notice tone="warning" action={location.canOpenSettings
+            ? <Pressable accessibilityRole="button" onPress={location.openSettings}><Text style={styles.link}>Mở Cài đặt</Text></Pressable> : undefined}>
+            {location.message}</Notice>}
+          {deliveryCoords && <Notice tone={delivery.kind === 'ok' ? 'success' : 'danger'} title="Đã gắn vị trí GPS cho địa chỉ giao"
+            action={<Pressable accessibilityRole="button" accessibilityLabel="Bỏ vị trí GPS" onPress={() => setDeliveryCoords(null)}>
+              <Text style={styles.link}>Bỏ</Text></Pressable>}>
+            {delivery.kind === 'ok'
+              ? `Giao từ ${delivery.branch.name}${delivery.distanceKm != null ? ' · cách ' + formatDistance(delivery.distanceKm) : ''}. Hãy kiểm tra lại số nhà trong địa chỉ.`
+              : delivery.kind === 'out-of-area'
+                ? `Cửa hàng gần nhất cách ${formatDistance(delivery.nearestKm)}: ngoài vùng giao ${MAX_DELIVERY_KM} km.`
+                : `Không cửa hàng nào trong vòng ${MAX_DELIVERY_KM} km đủ hàng cho cả đơn.`}
+          </Notice>}
+          {!deliveryCoords && (anyBranchCanFulfill || !data
+            ? <Notice tone="info">Cửa hàng gần nhất còn đủ hàng sẽ giao cho bạn (trong vòng {MAX_DELIVERY_KM} km, TP.HCM). Dùng vị trí hiện tại để chọn đúng cửa hàng gần bạn.</Notice>
+            : <Notice tone="danger">Không cửa hàng nào đủ hàng cho cả đơn. Hãy giảm số lượng hoặc bỏ bớt món.</Notice>)}
         </Card>}
 
         <Card>
@@ -254,8 +312,8 @@ export default function CheckoutScreen() {
         <Card>
           <SectionTitle icon="bag-check-outline" title={`Sản phẩm (${itemCount})`} />
           {lines.map(item => <View key={item.key} style={styles.line}>
-            <ProductPicture product={data?.products.find(product => product.id === item.productId)
-              ?? { imageUrl: item.imageUrl, name: item.productName, category: item.productName }} style={styles.thumb} />
+            <ProductPicture product={{ ...(data?.products.find(product => product.id === item.productId)
+                      ?? { name: item.productName, category: item.productName }), imageUrl: item.imageUrl }} style={styles.thumb} />
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.itemName} numberOfLines={2}>{item.productName}</Text>
               <Text style={styles.itemMeta}>{item.color}, {item.size}</Text>
@@ -325,6 +383,8 @@ const styles = StyleSheet.create({
   branchName: { fontSize: 14, fontWeight: '600', color: theme.colors.ink },
   branchAddr: { fontSize: 12, color: theme.colors.muted, lineHeight: 17 },
   missing: { fontSize: 12, color: theme.colors.warning, marginTop: 2 },
+  distanceRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  distance: { fontSize: 12, color: theme.colors.primary, fontWeight: '600' },
   hint: { fontSize: 12, color: theme.colors.muted, lineHeight: 17 },
   voucherRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   applyButton: { minHeight: 50 },

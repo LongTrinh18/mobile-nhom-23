@@ -1,5 +1,6 @@
 import type { CartLine } from '../api/types';
 import type { CartItem, Catalog } from '../types/shop';
+import { imageForColorCode } from './product-images';
 import { variantPurchaseLimit } from './product-purchase';
 
 /** The database cart has one row per SKU; the pickup branch is chosen for the whole order. */
@@ -20,7 +21,8 @@ export function hydrateCart(rows: CartLine[], catalog: Catalog, requestedBranchI
       color: variant?.color_name ?? '—',
       branchId: branch?.id ?? '',
       branchName: branch?.name ?? 'Chưa có chi nhánh nhận hàng',
-      imageUrl: product?.imageUrl,
+      // the photo of THIS line's colour, not the product cover
+      imageUrl: product ? imageForColorCode(product, variant?.color_code) : undefined,
       unitPriceVnd: dbProduct?.sale_price ?? dbProduct?.base_price ?? 0,
       quantity: row.quantity,
       // Keep unavailable lines visible so the customer can remove them.

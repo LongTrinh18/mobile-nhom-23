@@ -8,6 +8,7 @@ export type ApiErrorCode =
   | 'USER_NOT_FOUND'
   | 'TOO_MANY_ITEMS' | 'NO_BRANCH_AVAILABLE' | 'INVALID_FULFILLMENT' | 'MISSING_ADDRESS'
   | 'OUT_OF_DELIVERY_AREA' | 'INVALID_VOUCHER' | 'INVALID_REQUEST'
+  | 'CONVERSATION_NOT_FOUND' | 'CONVERSATION_CLOSED' | 'NOT_PURCHASED'
   | 'UNKNOWN';
 
 export class ApiError extends Error {
@@ -30,6 +31,7 @@ const KNOWN_CODES: ApiErrorCode[] = [
   'ORDER_NOT_FOUND', 'INVALID_TRANSITION', 'FORBIDDEN', 'USER_NOT_FOUND',
   'TOO_MANY_ITEMS', 'NO_BRANCH_AVAILABLE', 'INVALID_FULFILLMENT', 'MISSING_ADDRESS',
   'OUT_OF_DELIVERY_AREA', 'INVALID_VOUCHER', 'INVALID_REQUEST',
+  'CONVERSATION_NOT_FOUND', 'CONVERSATION_CLOSED', 'NOT_PURCHASED',
 ];
 
 /** Hàm SQL báo lỗi dạng "MÃ_LỖI: chi tiết" → tách thành ApiError */
@@ -76,6 +78,9 @@ export function friendlyMessage(e: unknown): string {
     case 'FORBIDDEN':             return 'Bạn không có quyền thực hiện thao tác này.';
     case 'USER_NOT_FOUND':        return 'Không tìm thấy tài khoản.';
     case 'INVALID_REQUEST':       return 'Thông tin gửi lên chưa hợp lệ. Vui lòng tải lại và thử lại.';
+    case 'CONVERSATION_NOT_FOUND': return 'Không tìm thấy cuộc trò chuyện.';
+    case 'NOT_PURCHASED':         return 'Bạn chỉ đánh giá được sản phẩm đã nhận hàng.';
+    case 'CONVERSATION_CLOSED':   return 'Cuộc trò chuyện đã kết thúc. Gửi tin mới để bắt đầu cuộc trò chuyện khác.';
     default:
       if (/network|fetch|timeout/i.test(e.detail)) return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
       // Unknown errors keep their Postgres/PostgREST code (e.g. 22P02, PGRST202) so a screenshot is enough to diagnose.

@@ -17,6 +17,9 @@ export type CartOrderInput = {
   fulfillmentType?: 'pickup' | 'delivery';
   branchId?: string;
   deliveryAddress?: string;
+  /** GPS point of the delivery address: the server delivers from the nearest store that has everything */
+  deliveryLat?: number;
+  deliveryLng?: number;
   voucherCode?: string;
   note?: string;
   /** uuid created once per checkout attempt and re-sent on retry */
@@ -262,6 +265,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       idempotencyKey: input.idempotencyKey ?? uuidv4(),
       branchId: fulfillmentType === 'pickup' ? pickupBranch : undefined,
       deliveryAddress: fulfillmentType === 'delivery' ? input.deliveryAddress : undefined,
+      deliveryLat: fulfillmentType === 'delivery' ? input.deliveryLat : undefined,
+      deliveryLng: fulfillmentType === 'delivery' ? input.deliveryLng : undefined,
       voucherCode: input.voucherCode || undefined,
       note: input.note,
       items: orderItems.map(item => ({ variantId: item.skuId, quantity: item.quantity })),

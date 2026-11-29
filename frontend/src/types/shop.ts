@@ -3,6 +3,9 @@ export type Branch = {
   id: string;
   name: string;
   address?: string;
+  /** Store coordinates, used to sort stores by distance from the customer (GPS). */
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type ProductVariant = {
@@ -11,7 +14,12 @@ export type ProductVariant = {
   sku: string;      // Human-readable unique code
   size: string;
   color: string;
+  /** product_variants.color_code, e.g. "black"; links the variant to its photos in product_media */
+  colorCode?: string;
 };
+
+/** One product photo; colorCode null = shared by every colour. Sorted by product_media.sort_order. */
+export type ProductImage = { colorCode: string | null; url: string };
 
 export type CustomerAudience = 'men' | 'women' | 'kids' | 'baby';
 
@@ -26,6 +34,10 @@ export type Product = {
   basePriceVnd?: number;
   createdAt?: string;
   imageUrl?: string;
+  /** Average stars and number of reviews (product_rating_summary, file 12) */
+  rating?: { avg: number; count: number };
+  /** Every photo, per colour (see services/product-images.ts to pick the right one) */
+  images?: ProductImage[];
   variants: ProductVariant[];
 };
 

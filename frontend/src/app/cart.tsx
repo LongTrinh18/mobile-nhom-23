@@ -122,8 +122,8 @@ export default function CartScreen() {
                   <Checkbox checked={selected} label={'Chọn ' + item.productName} onPress={() => toggleSelectItem(item.key)} />
                   <Pressable accessibilityRole="button" accessibilityLabel={'Xem ' + item.productName} disabled={!item.productId}
                     onPress={() => router.push(productTarget(item.productId, { origin: 'cart', variantId: item.skuId }) as never)}>
-                    <ProductPicture product={catalog.data?.products.find(product => product.id === item.productId)
-                      ?? { imageUrl: item.imageUrl, name: item.productName, category: item.productName }} style={styles.image} />
+                    <ProductPicture product={{ ...(catalog.data?.products.find(product => product.id === item.productId)
+                      ?? { name: item.productName, category: item.productName }), imageUrl: item.imageUrl }} style={styles.image} />
                   </Pressable>
                   <View style={styles.details}>
                     <View style={styles.itemTitleRow}>
