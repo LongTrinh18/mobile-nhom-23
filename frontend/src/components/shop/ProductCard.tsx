@@ -62,28 +62,35 @@ export function ProductCard({ product, onPress, width = '100%', style }: Product
     else router.push(productTarget(product.id, { ...routeContext(params), origin: pathname === '/' ? 'home' : pathname === '/cart' ? 'cart' : 'products',
       ...(variantId ? { variantId } : {}) }));
   }
-  return <Pressable accessibilityRole="button" accessibilityLabel={'Xem ' + product.name + ', ' + formatVnd(product.priceVnd)}
-    accessibilityHint="Mở chi tiết sản phẩm" onPress={openProduct}
-    style={({ pressed }) => [styles.card, { width }, style, pressed && styles.pressed]}>
-    <ProductPicture product={picture} style={styles.media} />
-    <View style={styles.body}>
-      <Text style={styles.name} numberOfLines={2}>{product.name}</Text>
-      <View style={styles.tags}>
-        {discount > 0 && <Tag label={'-' + discount + '%'} />}
-        {sizes.length > 0 && <Tag tone="neutral" label={sizes.length > 1 ? sizes[0] + '–' + sizes[sizes.length - 1] : sizes[0]} />}
+  // The colour dots are buttons, and a button cannot sit inside another button (invalid on web). So the whole-card
+  // tap target is a full-size button *behind* the content; the content ignores touches (they fall through to it)
+  // except the dots, which sit on top as sibling buttons.
+  const [pressed, setPressed] = useState(false);
+  return <View style={[styles.card, { width }, style, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={'Xem ' + product.name + ', ' + formatVnd(product.priceVnd)}
+      accessibilityHint="Mở chi tiết sản phẩm" onPress={openProduct} onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)}
+      style={StyleSheet.absoluteFill} />
+    <View pointerEvents="none" aria-hidden><ProductPicture product={picture} style={styles.media} /></View>
+    <View style={styles.body} pointerEvents="box-none">
+      <Text pointerEvents="none" aria-hidden style={styles.name} numberOfLines={2}>{product.name}</Text>
+      <View style={styles.tags} pointerEvents="box-none">
+        <View style={styles.tags} pointerEvents="none" aria-hidden>
+          {discount > 0 && <Tag label={'-' + discount + '%'} />}
+          {sizes.length > 0 && <Tag tone="neutral" label={sizes.length > 1 ? sizes[0] + '–' + sizes[sizes.length - 1] : sizes[0]} />}
+        </View>
         <Swatches colors={colors} size={colors.length > 1 ? 12 : 10} selected={color}
           onSelect={colors.length > 1 ? value => setColor(current => current === value ? null : value) : undefined} />
       </View>
-      {!!product.rating?.count && <View style={styles.ratingRow} accessibilityLabel={`${product.rating.avg} sao, ${product.rating.count} đánh giá`}>
+      {!!product.rating?.count && <View style={styles.ratingRow} pointerEvents="none" accessibilityLabel={`${product.rating.avg} sao, ${product.rating.count} đánh giá`}>
         <Ionicons name="star" size={11} color="#F5A524" />
         <Text style={styles.ratingText}>{product.rating.avg.toFixed(1).replace('.', ',')} ({product.rating.count})</Text>
       </View>}
-      <View style={styles.priceRow}>
+      <View style={styles.priceRow} pointerEvents="none" aria-hidden>
         <Price value={product.priceVnd} size={16} />
         {discount > 0 && <Price value={product.basePriceVnd!} size={11} weight="500" color={theme.colors.subtle} strike />}
       </View>
     </View>
-  </Pressable>;
+  </View>;
 }
 const styles = StyleSheet.create({
   card: { minWidth: 0, backgroundColor: theme.colors.surface, borderRadius: theme.radius.md, overflow: 'hidden' },
@@ -92,10 +99,10 @@ const styles = StyleSheet.create({
   body: { padding: 8, gap: 6 },
   name: { fontSize: 13, lineHeight: 18, color: theme.colors.ink, minHeight: 36 },
   tags: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, minHeight: 18 },
-  tag: { paddingHorizontal: 4, height: 18, justifyContent: 'center', borderRadius: 3, backgroundColor: theme.colors.primarySoft },
+  tag: { paddingHorizontal: 4, height: 18, justifyContent: 'center', borderRadius: 3, backgroundColor: theme.colors.blushSoft },
   tagNeutral: { backgroundColor: theme.colors.soft },
   tagSuccess: { backgroundColor: theme.colors.successSoft },
-  tagText: { fontSize: 10, lineHeight: 13, fontWeight: '600', color: theme.colors.primary },
+  tagText: { fontSize: 10, lineHeight: 13, fontWeight: '600', color: theme.colors.blush },
   tagTextNeutral: { color: theme.colors.muted },
   tagTextSuccess: { color: theme.colors.success },
   swatches: { flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 2 },
