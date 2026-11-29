@@ -1,20 +1,29 @@
 /** Shared visual contract for every screen. Keep colors and sizes here instead of hard-coding them. */
 export const theme = {
   colors: {
-    primary: '#FE2C55',
-    primaryPressed: '#E3173F',
-    primarySoft: '#FFEEF1',
+    /** Cloud: a vivid sky blue paired with violet; pastel tints only for soft backgrounds. Text colours are ≥ 4.5:1 on white. */
+    primary: '#1D63F0',
+    primaryPressed: '#1650C8',
+    primarySoft: '#E6EEFF',
+    /** violet: second brand colour (gradients, free shipping, staff accents) */
+    accent: '#6D4AFF',
+    accentSoft: '#EFEBFF',
+    /** prices and totals: a warm rose red that stands out against the blue */
+    price: '#E11D48',
+    /** sale and discount badges */
+    blush: '#BE123C',
+    blushSoft: '#FFE4EA',
     ink: '#161823',
     text: '#2B2D35',
     muted: '#80838C',
     subtle: '#A8AAB0',
     surface: '#FFFFFF',
-    background: '#F4F4F5',
+    background: '#F5F7FC',
     /** Warm studio backdrop shared by product photos and the category atlas. */
     canvas: '#F1EEE8',
-    soft: '#F2F2F3',
-    border: '#EBEBED',
-    borderStrong: '#D5D6DA',
+    soft: '#EFF2F9',
+    border: '#E6EAF3',
+    borderStrong: '#D2D9E7',
     danger: '#D92D20',
     dangerSoft: '#FEF3F2',
     success: '#039855',
@@ -24,6 +33,13 @@ export const theme = {
     info: '#1570EF',
     infoSoft: '#EFF8FF',
     overlay: 'rgba(22, 24, 35, 0.45)',
+  },
+  /** CSS gradients for `backgroundImage` (RN 0.88 + web). Always set a backgroundColor fallback next to them. */
+  gradient: {
+    /** buttons, own chat bubbles, send: blue → lavender, white text stays ≥ 4.5:1 */
+    brand: 'linear-gradient(135deg, #1D63F0 0%, #6D4AFF 100%)',
+    /** hero banners: bright sky blue → indigo → violet, white text on top */
+    hero: 'linear-gradient(120deg, #1D63F0 0%, #4F5BFF 55%, #8A4DFF 100%)',
   },
   spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 },
   radius: { sm: 6, md: 8, lg: 12, xl: 16, pill: 999 },

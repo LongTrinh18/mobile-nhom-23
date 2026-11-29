@@ -1,10 +1,10 @@
 # BÁO CÁO PHÂN TÍCH PHẠM VI DỰ ÁN (PROJECT SCOPE DOCUMENT)
-**Dự án:** Ứng dụng Di động Mua sắm Thời trang Đa chi nhánh - UNIQLO Mobile (Nhóm 23)
+**Dự án:** Ứng dụng Di động Mua sắm Thời trang Đa chi nhánh - Cloud Mobile (Nhóm 23)
 
 ---
 
 ## 1. TỔNG QUAN VỀ DỰ ÁN
-* **Tên dự án:** UNIQLO Mobile Application
+* **Tên dự án:** Cloud Mobile Application
 * **Công nghệ sử dụng:** React Native (Expo SDK 57), TypeScript, Expo Router v57, Supabase Backend.
 * **Mục tiêu:** Xây dựng ứng dụng di động cho phép người dùng xem sản phẩm, kiểm tra tồn kho theo từng chi nhánh cửa hàng, quản lý giỏ hàng và đặt hàng theo phương thức COD.
 
@@ -29,7 +29,7 @@ Phạm vi công việc và tính năng mà ứng dụng **SẼ THỰC HIỆN**:
   * Thêm sản phẩm vào giỏ hàng (Phân biệt rõ cùng 1 sản phẩm nhưng khác Chi nhánh hoặc khác Size/Màu).
   * Tăng/giảm số lượng sản phẩm (Có kiểm tra giới hạn tồn kho tối đa).
   * Xóa từng sản phẩm hoặc Dọn sạch toàn bộ giỏ hàng (Clear All).
-* **Mã giảm giá (Voucher):** Nhập mã giảm giá (ví dụ: `UNIQLO10`, `FREESHIP`) và tự động trừ tiền/phí ship.
+* **Mã giảm giá (Voucher):** Nhập mã giảm giá (ví dụ: `CLOUD10`, `FREESHIP`) và tự động trừ tiền/phí ship.
 * **Bóc tách chi phí:** Tạm tính tiền hàng, Phí giao hàng dự kiến, Giảm giá và Tổng tiền cuối cùng.
 
 ### 2.3. Phân hệ Thanh toán & Đặt hàng COD (Checkout & Order)

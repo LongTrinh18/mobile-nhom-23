@@ -80,11 +80,11 @@ test('buy-now preview validates product/variant ownership and uses the selected 
 test('native sharing opens the share sheet with a deep link containing only the product ID', async () => {
   let payload;
   // No photo → the plain text share (expo-clipboard / expo-sharing are only used to send a photo).
-  const share = loader({ 'expo-linking': { createURL: value => 'uniqlomobile://' + value.slice(1) }, 'expo-clipboard': {}, 'expo-sharing': {}, 'react-native': {
+  const share = loader({ 'expo-linking': { createURL: value => 'cloudshop://' + value.slice(1) }, 'expo-clipboard': {}, 'expo-sharing': {}, 'react-native': {
     Platform: { OS: 'android' }, Share: { dismissedAction: 'dismissed', share: async value => { payload = value; return { action: 'shared' }; } },
   } })('src/services/product-share.ts');
   assert.equal(await share.shareProduct(product), 'shared');
-  assert.ok(payload.message.includes('uniqlomobile://products/' + id(1)));
+  assert.ok(payload.message.includes('cloudshop://products/' + id(1)));
   assert.ok(payload.message.includes('40.000'));
   assert.ok(!payload.message.includes('access_token') && !payload.message.includes('returnTo'));
 });
@@ -92,7 +92,7 @@ test('buy-now uses place_order (cart untouched) while cart checkout uses place_c
   const calls = [];
   const api = loader({ './client': { db: () => ({ rpc: async (name, input) => { calls.push({ name, input });
     return { data: [{ order_id: id(8), order_code: 'DH-8', total_amount: 80000, is_duplicate: false }], error: null }; } }) } })('src/api/orderApi.ts');
-  const input = { fulfillmentType: 'delivery', deliveryAddress: '1 Lê Lợi', idempotencyKey: id(77), voucherCode: 'UNIQLO10',
+  const input = { fulfillmentType: 'delivery', deliveryAddress: '1 Lê Lợi', idempotencyKey: id(77), voucherCode: 'CLOUD10',
     items: [{ variantId: id(2), quantity: 2 }], customerName: 'Test', customerPhone: '0912345678' };
   await api.placeOrder(input);
   await api.placeCartOrder({ ...input, fulfillmentType: 'pickup', branchId: id(4), deliveryAddress: undefined });
@@ -100,7 +100,7 @@ test('buy-now uses place_order (cart untouched) while cart checkout uses place_c
   assert.deepEqual(calls[0].input.p_items, [{ variant_id: id(2), quantity: 2 }]);
   assert.equal(calls[0].input.p_fulfillment_type, 'delivery');
   assert.equal(calls[0].input.p_delivery_address, '1 Lê Lợi');
-  assert.equal(calls[0].input.p_voucher_code, 'UNIQLO10');
+  assert.equal(calls[0].input.p_voucher_code, 'CLOUD10');
   assert.equal(calls[0].input.p_idempotency_key, id(77));
   assert.equal(calls[1].input.p_branch_id, id(4));
   assert.equal(calls[1].input.p_delivery_address, null);

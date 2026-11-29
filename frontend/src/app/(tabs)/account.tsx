@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', gap: 10 },
   page: { paddingBottom: 32 },
   muted: { color: theme.colors.muted, fontSize: 13 },
-  hero: { backgroundColor: theme.colors.primary, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 48, alignItems: 'center', gap: 6, overflow: 'hidden' },
+  hero: { backgroundColor: theme.colors.primary, backgroundImage: theme.gradient.hero, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 48, alignItems: 'center', gap: 6, overflow: 'hidden' },
   heroUser: { alignItems: 'stretch', paddingTop: 22 },
   bubble: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.09)' },
   bubbleBig: { width: 220, height: 220, right: -70, top: -110 },

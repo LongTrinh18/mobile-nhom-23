@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   allLabel: { fontSize: 13, color: theme.colors.text, marginLeft: -6 },
   totalBox: { flex: 1, alignItems: 'flex-end', marginRight: 4 },
   bottomLabel: { fontSize: 11, color: theme.colors.muted },
-  buyButton: { height: 44, paddingHorizontal: 16, borderRadius: theme.radius.md, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
+  buyButton: { height: 44, paddingHorizontal: 16, borderRadius: theme.radius.md, backgroundColor: theme.colors.primary, backgroundImage: theme.gradient.brand, alignItems: 'center', justifyContent: 'center' },
   buyDisabled: { opacity: 0.4 },
   buyText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   blockText: { fontSize: 11, color: theme.colors.warning, textAlign: 'right' },

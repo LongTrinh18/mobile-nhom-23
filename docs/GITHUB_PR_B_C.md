@@ -10,7 +10,7 @@ Google Auth dùng Supabase OAuth PKCE S256 trên development build Android. Phi�
 
 - Review/chạy các migration chưa có: 05 nhóm khách hàng, 06 dữ liệu trang chủ, 07 mua trực tiếp, 08 hồ sơ Auth.
 - Cấu hình Google OAuth Web Client tại Google Cloud và Supabase Google provider.
-- Allowlist uniqlomobile://auth/callback, xác nhận auth.users/profiles cùng UUID.
+- Allowlist cloudshop://auth/callback, xác nhận auth.users/profiles cùng UUID.
 - Không đưa Client Secret hoặc service_role vào frontend/GitHub.
 
 ## C cần review và nghiệm thu

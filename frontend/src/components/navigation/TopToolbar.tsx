@@ -16,7 +16,7 @@ function SearchField({ initialQuery }: { initialQuery: string }) {
     Keyboard.dismiss();
     router.navigate({ pathname: '/products', params: { q: query.trim() } });
   }
-  // Short-video-app style: flat grey box, bold magnifier, pink caret, and a pink text action after a thin divider.
+  // Short-video-app style: flat grey box, bold magnifier, brand-blue caret, and a blue text action after a thin divider.
   return <View style={styles.search}>
     <Ionicons name="search-outline" size={19} color={theme.colors.ink} style={styles.searchIcon} />
     <TextInput accessibilityLabel="Nhập từ khóa tìm kiếm" placeholder="Tìm sản phẩm" placeholderTextColor={theme.colors.muted}
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   searchDivider: { width: 1, height: 16, backgroundColor: theme.colors.borderStrong },
   searchButton: { height: 38, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   searchButtonText: { color: theme.colors.primary, fontSize: 14, fontWeight: '700' },
-  // outlineStyle: the field already shows focus with its pink border, so drop the browser's inner outline on web
+  // outlineStyle: the field already shows focus with its blue border, so drop the browser's inner outline on web
   input: { flex: 1, minWidth: 0, height: '100%', paddingVertical: 0, fontSize: 14, fontFamily: fonts.regular, color: theme.colors.ink, outlineStyle: 'none' } as never,
   clear: { width: 30, height: 40, justifyContent: 'center', alignItems: 'center' },
   brand: { marginRight: 6 },

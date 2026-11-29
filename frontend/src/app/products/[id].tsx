@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#fff', fontSize: 9, fontWeight: '700' },
   action: { flex: 1, height: 46, borderRadius: theme.radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  addAction: { backgroundColor: theme.colors.primarySoft }, buyAction: { backgroundColor: theme.colors.primary },
+  addAction: { backgroundColor: theme.colors.primarySoft }, buyAction: { backgroundColor: theme.colors.primary, backgroundImage: theme.gradient.brand },
   addText: { color: theme.colors.primary, fontSize: 14, fontWeight: '700' }, buyText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   disabled: { opacity: 0.4 }, pressed: { opacity: 0.8 },
 });

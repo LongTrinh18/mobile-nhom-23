@@ -5,7 +5,7 @@ import { Text } from './Text';
 export const groupDigits = (value: number) => Math.trunc(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 /** Shop-style price: a small "₫" before tabular digits, so prices line up and read at a glance. */
-export function Price({ value, size = 16, color = theme.colors.primary, weight = '700', strike, prefix, style }: {
+export function Price({ value, size = 16, color = theme.colors.price, weight = '700', strike, prefix, style }: {
   value: number; size?: number; color?: string; weight?: '500' | '600' | '700'; strike?: boolean; prefix?: string; style?: StyleProp<ViewStyle>;
 }) {
   const label = (prefix ?? '') + '₫' + groupDigits(Math.abs(value));

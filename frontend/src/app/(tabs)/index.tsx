@@ -34,13 +34,13 @@ function GroupPage({ group, catalog, merchandising, showRecent }: {
   const hero = heroCopy[group.key];
   const browse = (section = '') => router.push({ pathname: '/products', params: { audience: group.key, section } });
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel={hero.title + ', giảm 10% với mã UNIQLO10'} onPress={() => browse()} style={styles.banner}>
+    <Pressable accessibilityRole="button" accessibilityLabel={hero.title + ', giảm 10% với mã CLOUD10'} onPress={() => browse()} style={styles.banner}>
       <View style={[styles.bubble, styles.bubbleLarge]} />
       <View style={[styles.bubble, styles.bubbleSmall]} />
       <View style={styles.bannerText}>
         <Text style={styles.bannerEyebrow}>{hero.title.toLocaleUpperCase('vi')}</Text>
         <Text style={styles.bannerTitle}>Giảm 10%{'\n'}mọi đơn hàng</Text>
-        <View style={styles.codeChip}><Text style={styles.codeText}>Nhập mã UNIQLO10</Text></View>
+        <View style={styles.codeChip}><Text style={styles.codeText}>Nhập mã CLOUD10</Text></View>
       </View>
       <View style={styles.bannerPictureBox}><AtlasPicture row={group.imageRow} column={hero.column} style={styles.bannerPicture} /></View>
     </Pressable>
@@ -73,11 +73,11 @@ function GroupPage({ group, catalog, merchandising, showRecent }: {
         <View style={styles.voucher}>
           <View style={styles.voucherValue}><Text style={styles.voucherBig}>10%</Text><Text style={styles.voucherSmall}>GIẢM</Text></View>
           <View style={styles.voucherDivider} />
-          <View style={styles.voucherInfo}><Text style={styles.voucherCode}>UNIQLO10</Text><Text style={styles.voucherNote}>Mọi đơn hàng</Text></View>
+          <View style={styles.voucherInfo}><Text style={styles.voucherCode}>CLOUD10</Text><Text style={styles.voucherNote}>Mọi đơn hàng</Text></View>
         </View>
-        <View style={styles.voucher}>
-          <View style={styles.voucherValue}><Ionicons name="bicycle" size={20} color={theme.colors.primary} /><Text style={styles.voucherSmall}>FREESHIP</Text></View>
-          <View style={styles.voucherDivider} />
+        <View style={[styles.voucher, styles.voucherAlt]}>
+          <View style={styles.voucherValue}><Ionicons name="bicycle" size={20} color={theme.colors.accent} /><Text style={[styles.voucherSmall, styles.voucherAltText]}>FREESHIP</Text></View>
+          <View style={[styles.voucherDivider, styles.voucherAltDivider]} />
           <View style={styles.voucherInfo}><Text style={styles.voucherCode}>FREESHIP</Text><Text style={styles.voucherNote}>Giao tận nơi</Text></View>
         </View>
       </View>
@@ -148,13 +148,14 @@ const styles = StyleSheet.create({
   pageContent: { padding: 8, paddingBottom: 24, gap: 8 },
   pressed: { opacity: 0.7 },
 
-  banner: { height: 148, borderRadius: theme.radius.lg, backgroundColor: theme.colors.primary, flexDirection: 'row', alignItems: 'center',
+  banner: { height: 148, borderRadius: theme.radius.lg, backgroundColor: theme.colors.primary, backgroundImage: theme.gradient.hero,
+    flexDirection: 'row', alignItems: 'center',
     overflow: 'hidden', paddingLeft: 16 },
-  bubble: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.12)' },
+  bubble: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.14)' },
   bubbleLarge: { width: 220, height: 220, right: -50, top: -70 },
   bubbleSmall: { width: 90, height: 90, left: -30, bottom: -40 },
   bannerText: { flex: 1, gap: 6 },
-  bannerEyebrow: { color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: '600', letterSpacing: 1 },
+  bannerEyebrow: { color: 'rgba(255,255,255,0.88)', fontSize: 11, fontWeight: '600', letterSpacing: 1 },
   bannerTitle: { color: '#fff', fontSize: 22, lineHeight: 28, fontWeight: '700' },
   codeChip: { alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: theme.radius.pill, paddingHorizontal: 10, paddingVertical: 4, marginTop: 2 },
   codeText: { color: theme.colors.primary, fontSize: 12, fontWeight: '700' },
@@ -180,9 +181,12 @@ const styles = StyleSheet.create({
   vouchers: { flexDirection: 'row', gap: 8 },
   voucher: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.colors.primarySoft, borderRadius: theme.radius.md, paddingVertical: 8 },
   voucherValue: { width: 62, alignItems: 'center' },
-  voucherBig: { fontSize: 20, lineHeight: 24, fontWeight: '700', color: theme.colors.primary },
-  voucherSmall: { fontSize: 9, fontWeight: '700', color: theme.colors.primary, letterSpacing: 0.5 },
-  voucherDivider: { width: 1, alignSelf: 'stretch', borderLeftWidth: 1, borderColor: '#FFB3C2', borderStyle: 'dashed' },
+  voucherBig: { fontSize: 20, lineHeight: 24, fontWeight: '700', color: theme.colors.price },
+  voucherSmall: { fontSize: 9, fontWeight: '700', color: theme.colors.price, letterSpacing: 0.5 },
+  voucherDivider: { width: 1, alignSelf: 'stretch', borderLeftWidth: 1, borderColor: theme.colors.primary, opacity: 0.35, borderStyle: 'dashed' },
+  voucherAlt: { backgroundColor: theme.colors.accentSoft },
+  voucherAltText: { color: theme.colors.accent },
+  voucherAltDivider: { borderColor: theme.colors.accent },
   voucherInfo: { flex: 1, paddingHorizontal: 8, gap: 1 },
   voucherCode: { fontSize: 12, fontWeight: '700', color: theme.colors.ink },
   voucherNote: { fontSize: 11, color: theme.colors.muted },

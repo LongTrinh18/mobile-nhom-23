@@ -1,10 +1,10 @@
 # BÁO CÁO CẬP NHẬT TÀI LIỆU SPRINT 2 
-**Dự án:** Ứng dụng Di động Mua sắm Thời trang UNIQLO Mobile (Nhóm 23)
+**Dự án:** Ứng dụng Di động Mua sắm Thời trang Cloud Mobile (Nhóm 23)
 
 ---
 
 ## 1. MỤC TIÊU SPRINT 2
-Hoàn thiện 100% Core Shopping Flow (Luồng Mua sắm Cốt lõi) từ khâu xem sản phẩm đến khâu thanh toán và quản lý đơn hàng. Bao gồm việc tinh chỉnh UI/UX đạt chuẩn ứng dụng thương mại điện tử chuyên nghiệp (mang phong cách Shopee, UNIQLO).
+Hoàn thiện 100% Core Shopping Flow (Luồng Mua sắm Cốt lõi) từ khâu xem sản phẩm đến khâu thanh toán và quản lý đơn hàng. Bao gồm việc tinh chỉnh UI/UX đạt chuẩn ứng dụng thương mại điện tử chuyên nghiệp (mang phong cách Shopee, Cloud).
 
 ---
 

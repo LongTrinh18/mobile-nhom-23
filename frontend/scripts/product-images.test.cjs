@@ -31,7 +31,7 @@ function loader(mocks = {}) {
   return rel => load(path.join(root, rel));
 }
 const load = loader({
-  'expo-linking': { createURL: (p, o) => 'uniqlomobile://' + p.replace(/^\//, '') + (o?.queryParams ? '?' + new URLSearchParams(o.queryParams) : '') },
+  'expo-linking': { createURL: (p, o) => 'cloudshop://' + p.replace(/^\//, '') + (o?.queryParams ? '?' + new URLSearchParams(o.queryParams) : '') },
   'expo-clipboard': {}, 'expo-sharing': {}, 'react-native': { Platform: { OS: 'ios' }, Share: {} },
 });
 const images = load('src/services/product-images.ts');
@@ -76,15 +76,15 @@ test('a cart line shows the photo of the colour that was added', () => {
 
 test('the shared link opens the same colour and the text names it', () => {
   const product = { id: 'p1', name: 'Áo thun', priceVnd: 149000, variantId: 'v2', detail: 'Trắng · M' };
-  assert.equal(share.productShareUrl(product), 'uniqlomobile://products/p1?variantId=v2');
-  assert.equal(share.productShareUrl({ id: 'p1' }), 'uniqlomobile://products/p1');
+  assert.equal(share.productShareUrl(product), 'cloudshop://products/p1?variantId=v2');
+  assert.equal(share.productShareUrl({ id: 'p1' }), 'cloudshop://products/p1');
   assert.equal(share.productShareText(product), 'Áo thun (Trắng · M)\n₫149.000');
 });
 
 test('Android sends the photo file and puts name, price and link on the clipboard', async () => {
   const calls = [];
   const androidShare = loader({
-    'expo-linking': { createURL: p => 'uniqlomobile://' + p.replace(/^\//, '') },
+    'expo-linking': { createURL: p => 'cloudshop://' + p.replace(/^\//, '') },
     'expo-clipboard': { setStringAsync: async text => { calls.push(['clipboard', text]); } },
     'expo-sharing': { isAvailableAsync: async () => true, shareAsync: async (uri, options) => { calls.push(['file', uri, options.mimeType]); } },
     './share-image': { downloadShareImage: async () => ({ uri: 'file:///cache/share/san-pham-p1.webp', mimeType: 'image/webp' }), imageType: () => ({}) },
@@ -92,21 +92,21 @@ test('Android sends the photo file and puts name, price and link on the clipboar
   })('src/services/product-share.ts');
   const outcome = await androidShare.shareProduct({ id: 'p1', name: 'Áo thun', priceVnd: 149000, imageUrl: url('white', 1), detail: 'Trắng · M' });
   assert.equal(outcome, 'shared-image');
-  assert.deepEqual(calls[0], ['clipboard', 'Áo thun (Trắng · M)\n₫149.000\nuniqlomobile://products/p1']);
+  assert.deepEqual(calls[0], ['clipboard', 'Áo thun (Trắng · M)\n₫149.000\ncloudshop://products/p1']);
   assert.deepEqual(calls[1], ['file', 'file:///cache/share/san-pham-p1.webp', 'image/webp']);
 });
 
 test('iOS shares the photo and the text together; a failed download falls back to text', async () => {
   let payload;
   const make = image => loader({
-    'expo-linking': { createURL: p => 'uniqlomobile://' + p.replace(/^\//, '') }, 'expo-clipboard': {}, 'expo-sharing': {},
+    'expo-linking': { createURL: p => 'cloudshop://' + p.replace(/^\//, '') }, 'expo-clipboard': {}, 'expo-sharing': {},
     './share-image': { downloadShareImage: async () => image, imageType: () => ({}) },
     'react-native': { Platform: { OS: 'ios' }, Share: { dismissedAction: 'dismissed', share: async value => { payload = value; return { action: 'shared' }; } } },
   })('src/services/product-share.ts');
   const product = { id: 'p1', name: 'Áo thun', priceVnd: 149000, imageUrl: url('black', 1) };
   assert.equal(await make({ uri: 'file:///x.webp', mimeType: 'image/webp' }).shareProduct(product), 'shared');
   assert.equal(payload.url, 'file:///x.webp');
-  assert.match(payload.message, /Áo thun\n₫149\.000\nuniqlomobile:\/\/products\/p1/);
+  assert.match(payload.message, /Áo thun\n₫149\.000\ncloudshop:\/\/products\/p1/);
   await make(null).shareProduct(product);
   assert.equal(payload.url, undefined, 'no photo attached when it could not be downloaded');
 });

@@ -105,10 +105,12 @@ test('buy now uses place_order: keeps the cart, supports delivery fees and valid
   const [delivery] = await order('place_order', CUSTOMER, { lines: [[tee, 1]], type: 'delivery', key: U(200), address: '1 Lê Lợi, Quận 1' });
   assert.equal(delivery.shipping_fee, 30000);
   assert.equal(delivery.total_amount, 149000 + 30000);
-  const [discounted] = await order('place_order', CUSTOMER, { lines: [[tee, 4]], type: 'delivery', key: U(201), address: '1 Lê Lợi', voucher: 'uniqlo10' });
+  const [discounted] = await order('place_order', CUSTOMER, { lines: [[tee, 4]], type: 'delivery', key: U(201), address: '1 Lê Lợi', voucher: 'cloud10' });
   assert.equal(discounted.discount_amount, Math.round(4 * 149000 * 0.1));
   assert.equal(discounted.shipping_fee, 0, 'free shipping when goods after discount exceed 500.000 ₫');
   await assert.rejects(order('place_order', CUSTOMER, { lines: [[tee, 1]], key: U(202), branchId: await branch('CN01'), voucher: 'FREESHIP' }), /INVALID_VOUCHER/);
+  // 16: the old brand code is switched off for new orders
+  await assert.rejects(order('place_order', CUSTOMER, { lines: [[tee, 1]], key: U(203), branchId: await branch('CN01'), voucher: 'UNIQLO10' }), /INVALID_VOUCHER/);
   assert.deepEqual(await as(CUSTOMER, 'select variant_id, quantity from public.cart_items order by variant_id'), cartBefore);
 });
 

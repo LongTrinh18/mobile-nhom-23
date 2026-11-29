@@ -76,7 +76,7 @@ test('checkout rejects empty orders and lines that no store can supply', () => {
 });
 test('checkout rules mirror place_order: voucher, free-ship threshold and one store for the whole order', () => {
   const checkout = loader()('src/services/checkout.ts');
-  const percent = { code: 'UNIQLO10', description: '', discount_type: 'percent', discount_value: 10, applies_to: 'all' };
+  const percent = { code: 'CLOUD10', description: '', discount_type: 'percent', discount_value: 10, applies_to: 'all' };
   const freeship = { code: 'FREESHIP', description: '', discount_type: 'free_shipping', discount_value: 0, applies_to: 'delivery' };
   assert.deepEqual(checkout.quoteOrder(300000, 'pickup'), { subtotal: 300000, discount: 0, shipping: 0, total: 300000, freeShipRemaining: 0 });
   assert.equal(checkout.quoteOrder(300000, 'delivery').shipping, 30000);

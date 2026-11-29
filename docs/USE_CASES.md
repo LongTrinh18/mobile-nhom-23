@@ -1,7 +1,7 @@
-# TÀI LIỆU THIẾT KẾ USE CASE - ĐỒ ÁN UNIQLO MOBILE (NHÓM 23)
+# TÀI LIỆU THIẾT KẾ USE CASE - ĐỒ ÁN Cloud MOBILE (NHÓM 23)
 
 ## 1. TỔNG QUAN VỀ HỆ THỐNG
-Tài liệu này mô tả các Trường hợp sử dụng (Use Cases) của ứng dụng di động **UNIQLO Mobile App**. Hệ thống giúp người dùng khám phá danh mục sản phẩm, kiểm tra tồn kho theo từng chi nhánh, quản lý giỏ hàng và đặt hàng theo hình thức thanh toán COD.
+Tài liệu này mô tả các Trường hợp sử dụng (Use Cases) của ứng dụng di động **Cloud Mobile App**. Hệ thống giúp người dùng khám phá danh mục sản phẩm, kiểm tra tồn kho theo từng chi nhánh, quản lý giỏ hàng và đặt hàng theo hình thức thanh toán COD.
 
 ---
 
@@ -32,7 +32,7 @@ Tài liệu này mô tả các Trường hợp sử dụng (Use Cases) của ứ
 
 ```mermaid
 graph TD
-    subgraph "Hệ thống UNIQLO Mobile App"
+    subgraph "Hệ thống Cloud Mobile App"
         UC1["UC01: Xem Trang chủ"]
         UC2["UC02: Tìm kiếm & Lọc sản phẩm"]
         UC3["UC03: Xem chi tiết & Tồn kho chi nhánh"]
