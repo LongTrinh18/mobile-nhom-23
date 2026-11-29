@@ -1,5 +1,5 @@
 /**
- * Product and order cards inside the chat (shop-chat style): thin type, square photos, pink prices,
+ * Product and order cards inside the chat (shop-chat style): thin type, square photos, brand-blue prices,
  * a single product as a row card, several products as a horizontal strip, orders as a compact receipt.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -61,7 +61,7 @@ export function ChatProductRow({ product, onPress }: { product: Product; onPress
       {!!product.rating?.count && <Text style={styles.meta}>★ {product.rating.avg.toFixed(1).replace('.', ',')} · {product.rating.count} đánh giá</Text>}
       <View style={styles.rowFooter}>
         <PriceLine product={product} />
-        <View style={styles.pill}><Text style={styles.pillText}>Xem</Text></View>
+        <View style={[styles.pill, styles.pillFill]}><Text style={styles.pillText}>Xem</Text></View>
       </View>
     </View>
   </Pressable>;
@@ -126,9 +126,10 @@ const styles = StyleSheet.create({
   name: { fontSize: 13, lineHeight: 18, color: theme.colors.ink },
   meta: { fontSize: 11, color: theme.colors.muted },
   priceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 5, flexShrink: 1 },
-  price: { color: theme.colors.primary, fontWeight: '600' },
+  price: { color: theme.colors.price, fontWeight: '600' },
   oldPrice: { fontSize: 11, color: theme.colors.subtle, textDecorationLine: 'line-through' },
-  pill: { paddingHorizontal: 12, height: 26, borderRadius: 13, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
+  pill: { paddingHorizontal: 12, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  pillFill: { backgroundColor: theme.colors.primary, backgroundImage: theme.gradient.brand },
   pillText: { color: '#fff', fontSize: 12, fontWeight: '500' },
   pillOutline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.colors.borderStrong },
   pillOutlineText: { color: theme.colors.ink },
@@ -149,5 +150,5 @@ const styles = StyleSheet.create({
   orderImage: { width: 52, height: 52, borderRadius: 6 },
   orderFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 10, paddingBottom: 10 },
   total: { flexShrink: 1, fontSize: 12, color: theme.colors.muted },
-  totalValue: { fontSize: 13, color: theme.colors.ink, fontWeight: '600' },
+  totalValue: { fontSize: 13, color: theme.colors.price, fontWeight: '600' },
 });

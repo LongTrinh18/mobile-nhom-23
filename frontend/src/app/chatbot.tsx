@@ -141,7 +141,7 @@ function CustomerThread({ conversationId, products, initialAttachment, onRestart
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: theme.colors.background },
   center: { alignItems: 'center', justifyContent: 'center' },
-  headerIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' },
+  headerIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.colors.primary, backgroundImage: theme.gradient.brand, alignItems: 'center', justifyContent: 'center' },
   intro: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', padding: 10, marginTop: 4, marginBottom: 4, borderRadius: 12, backgroundColor: theme.colors.successSoft },
   introText: { flex: 1, fontSize: 12, lineHeight: 17, color: theme.colors.text },
   closedText: { fontSize: 13, color: theme.colors.muted },

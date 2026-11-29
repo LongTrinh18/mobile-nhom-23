@@ -18,7 +18,7 @@ type Props = {
 };
 
 const tone: Record<Variant, { background: string; border: string; text: string }> = {
-  primary: { background: theme.colors.primary, border: theme.colors.primary, text: '#fff' },
+  primary: { background: theme.colors.primary, border: 'transparent', text: '#fff' },
   outline: { background: theme.colors.surface, border: theme.colors.borderStrong, text: theme.colors.ink },
   secondary: { background: theme.colors.primarySoft, border: theme.colors.primarySoft, text: theme.colors.primary },
   ghost: { background: 'transparent', border: 'transparent', text: theme.colors.primary },
@@ -37,7 +37,7 @@ export function Button({ title, onPress, disabled, loading, variant = 'primary',
       onPress={onPress}
       style={({ pressed }) => [styles.base, size === 'sm' && styles.small,
         { backgroundColor: colors.background, borderColor: colors.border },
-        variant === 'primary' && pressed && { backgroundColor: theme.colors.primaryPressed },
+        variant === 'primary' && styles.brand, variant === 'primary' && pressed && styles.brandPressed,
         inactive && styles.disabled, pressed && variant !== 'primary' && styles.pressed, style]}
     >
       {loading ? <ActivityIndicator color={colors.text} /> : <>
@@ -53,6 +53,8 @@ const styles = StyleSheet.create({
   small: { minHeight: 34, paddingHorizontal: 12, borderRadius: theme.radius.sm },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.75 },
+  brand: { backgroundImage: theme.gradient.brand },
+  brandPressed: { opacity: 0.88 },
   text: { fontWeight: '600', fontSize: 15, flexShrink: 1 },
   smallText: { fontSize: 13 },
 });

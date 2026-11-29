@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   code: { fontWeight: '800', fontSize: 16, color: theme.colors.ink }, date: { color: theme.colors.muted, fontSize: 12 },
   where: { flexDirection: 'row', gap: 8, alignItems: 'center' }, whereText: { flex: 1, color: theme.colors.text, fontSize: 13 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  count: { color: theme.colors.muted, fontSize: 13 }, total: { color: theme.colors.ink, fontWeight: '900', fontSize: 17 },
+  count: { color: theme.colors.muted, fontSize: 13 }, total: { color: theme.colors.price, fontWeight: '900', fontSize: 17 },
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 36, borderTopWidth: 1, borderTopColor: theme.colors.soft, paddingTop: 8 },
   moreText: { color: theme.colors.primary, fontWeight: '700', fontSize: 13 },
   detail: { gap: 10 },

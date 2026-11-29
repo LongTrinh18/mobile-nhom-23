@@ -128,6 +128,6 @@ const styles = StyleSheet.create({
   rowLabel: { flex: 1, fontSize: 13, color: theme.colors.muted },
   rowValue: { flexShrink: 1, textAlign: 'right', fontSize: 13, color: theme.colors.ink, fontVariant: ['tabular-nums'] },
   rowStrong: { color: theme.colors.ink, fontWeight: '600', fontSize: 15 },
-  rowStrongValue: { color: theme.colors.primary, fontWeight: '700', fontSize: 18 },
+  rowStrongValue: { color: theme.colors.price, fontWeight: '700', fontSize: 18 },
   divider: { height: 1, backgroundColor: theme.colors.soft },
 });
