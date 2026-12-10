@@ -1,5 +1,7 @@
 # Kế hoạch: Trợ lý AI và Gợi ý sản phẩm
 
+> Cập nhật 06/12/2026: phần AI hiện đã triển khai bằng Gemini trong mã nguồn; các lựa chọn Claude bên dưới là bản kế hoạch ban đầu. Đã bổ sung công cụ Apriori bằng Python chuẩn, sinh demo riêng, đánh giá 80/20, migration 17 để cập nhật luật và gợi ý trên trang sản phẩm/giỏ hàng. Xem [hướng dẫn triển khai và giới hạn hiện tại](../backend/apriori/README.md). Chưa chạy migration/publish lên Supabase trong lần phát triển này; số liệu demo không thay thế đánh giá dữ liệu thật.
+
 Nhóm 23 · Bản nháp ngày 16/11/2026 · Người soạn: B (cần A, C góp ý trước khi bắt đầu)
 
 Hai tính năng còn lại theo kế hoạch tuần 5 (`backend/README.md`):

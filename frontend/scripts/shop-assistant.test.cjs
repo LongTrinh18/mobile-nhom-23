@@ -88,6 +88,7 @@ function fakeDb(tables) {
       neq(col, val) { rows = rows.filter(r => r[col] !== val); return q; },
       in(col, vals) { rows = rows.filter(r => vals.includes(r[col])); return q; },
       contains(col, vals) { rows = rows.filter(r => vals.every(v => (r[col] ?? []).includes(v))); return q; },
+      containedBy(col, vals) { rows = rows.filter(r => (r[col] ?? []).every(v => vals.includes(v))); return q; },
       limit(n) { rows = rows.slice(0, n); return q; },
       maybeSingle() { return Promise.resolve({ data: rows[0] ?? null, error: null }); },
       then(resolve) { return Promise.resolve({ data: rows, error: null }).then(resolve); },
@@ -108,7 +109,7 @@ const db = fakeDb({
     { category_id: 'cat-tee', product_id: null, size: 'M', height_min_cm: 165, height_max_cm: 172, weight_min_kg: 55, weight_max_kg: 65 },
     { category_id: 'cat-tee', product_id: null, size: 'L', height_min_cm: 172, height_max_cm: 180, weight_min_kg: 65, weight_max_kg: 75 },
   ],
-  inventory: [{ variant_id: 'v1', branch_id: 'b1', quantity: 5, reserved_quantity: 2 }],
+  v_inventory_available: [{ variant_id: 'v1', branch_id: 'b1', available_quantity: 3 }],
   branches: [{ id: 'b1', name: 'Chi nhánh Quận 1', is_active: true }, { id: 'b2', name: 'Chi nhánh Quận 7', is_active: true }],
   orders: [{ id: 'order-1', order_code: 'DH-1', status: 'shipping', fulfillment_type: 'delivery', total_amount: 179000, created_at: '2026-11-20', pickup_deadline: null,
     branch: { name: 'Chi nhánh Quận 1' }, customer_phone: '0912345678', delivery_address: '1 Lê Lợi' }],
@@ -116,6 +117,20 @@ const db = fakeDb({
 });
 const ctx = (extra = {}) => ({ db, profile: { height_cm: 170, weight_kg: 60, gender: 'male' }, showProducts: () => {}, showOrder: () => {}, handoff: () => {}, ...extra });
 const call = (name, args = {}, c = ctx()) => tools.executeTool({ name, args }, c);
+
+test('tools: a single product cannot trigger a multi-product Apriori rule', async () => {
+  const database = fakeDb({
+    products: [
+      { id: 'tee', category_id: 'shirts', is_active: true, base_price: 100 },
+      { id: 'jeans', category_id: 'trousers', is_active: true, base_price: 200 },
+      { id: 'jacket', category_id: 'shirts', is_active: true, base_price: 300 },
+    ],
+    association_rules: [{ antecedent_ids: ['tee', 'jeans'], consequent_ids: ['jacket'], confidence: 1, lift: 3 }],
+  });
+  const result = await call('get_frequently_bought_with', { product_id: 'tee' }, ctx({ db: database }));
+  assert.equal(result.source, 'fallback');
+  assert.deepEqual(result.products.map(product => product.id), ['jeans']);
+});
 
 test('tools: search ignores Vietnamese accents and filters by price', async () => {
   const found = await call('search_products', { query: 'ao thun' });

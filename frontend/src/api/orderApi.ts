@@ -2,8 +2,9 @@
  * Endpoint: /rest/v1/rpc/place_cart_order, /rest/v1/rpc/place_order, /rest/v1/orders, /rest/v1/rpc/update_order_status
  */
 import { db } from './client';
-import type { OrderStatus, Branch, Order, OrderDetail, PlaceOrderInput, PlaceOrderResult } from './types';
+import type { OrderStatus, Branch, Order, OrderDetail, PlaceOrderInput, PlaceOrderResult, OrderCatalogSnapshot } from './types';
 import { ApiError, unwrap } from './errors';
+import { withOrderSnapshot } from '../services/order-history';
 
 function orderParams(input: PlaceOrderInput) {
   return {
@@ -42,8 +43,8 @@ export async function placeCartOrder(input: PlaceOrderInput): Promise<PlaceOrder
 export type OrderListItem = Order & {
   branch: Pick<Branch, 'code' | 'name' | 'address'> | null;
   /** Enough per line to show its photo (colour) and name on the order card */
-  items: { quantity: number; product_id: string;
-    variant: { color_code: string; color_name: string; size: string; product: { name: string } | null } | null }[];
+  items: (OrderCatalogSnapshot & { quantity: number; product_id: string;
+    variant: { color_code: string; color_name: string; size: string; product: { name: string } | null } | null })[];
 };
 
 /**
@@ -52,14 +53,15 @@ export type OrderListItem = Order & {
  */
 export async function getOrders(status?: OrderStatus): Promise<OrderListItem[]> {
   let q = db().from('orders')
-    .select('*, branch:branches(code, name, address), items:order_items(quantity, product_id, variant:product_variants(color_code, color_name, size, product:products(name)))')
+    .select('*, branch:branches(code, name, address), items:order_items(*, variant:product_variants(color_code, color_name, size, product:products(name)))')
     .order('created_at', { ascending: false });
   if (status) q = q.eq('status', status);
-  return unwrap(await q) as unknown as OrderListItem[];
+  const orders = unwrap(await q) as unknown as OrderListItem[];
+  return orders.map(order => ({ ...order, items: order.items.map(withOrderSnapshot) }));
 }
 
 export async function getOrderDetail(orderId: string): Promise<OrderDetail> {
-  return unwrap(
+  const order = unwrap(
     await db().from('orders')
       .select(`*,
         branch:branches(code, name, address),
@@ -67,6 +69,7 @@ export async function getOrderDetail(orderId: string): Promise<OrderDetail> {
       .eq('id', orderId)
       .single(),
   ) as unknown as OrderDetail;
+  return { ...order, items: order.items.map(withOrderSnapshot) };
 }
 
 /**

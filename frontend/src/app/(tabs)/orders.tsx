@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, V
 import { Text } from '../../components/ui/Text';
 import { canCustomerCancel, cancelOrder, getOrderDetail, getOrders, type OrderListItem } from '../../api/orderApi';
 import { getMyReviewableItems } from '../../api/reviewApi';
-import type { OrderDetail, OrderStatus } from '../../api/types';
+import type { OrderCatalogSnapshot, OrderDetail, OrderStatus } from '../../api/types';
 import { DestinationState } from '../../components/navigation/DestinationState';
 import { useTabBarInset } from '../../components/navigation/AppTabBar';
 import { Button } from '../../components/shop/Button';
@@ -15,6 +15,7 @@ import { cartErrorMessage, useCart } from '../../context/CartContext';
 import { confirmAction, notify } from '../../lib/feedback';
 import { useCatalog } from '../../features/catalog/useCatalog';
 import { firstParam, loginTarget } from '../../navigation/routes';
+import { mediaUrl } from '../../api/media';
 import { imageForColorCode } from '../../services/product-images';
 import { theme } from '../../theme/theme';
 import { formatVnd, type Product } from '../../types/shop';
@@ -40,6 +41,11 @@ const filters = [
 /** Photo of an order line in the colour that was bought (falls back to the category illustration). */
 type PictureFor = (productId: string, colorCode: string | null | undefined, name: string) => Pick<Product, 'imageUrl' | 'name' | 'category'> & Partial<Product>;
 
+function historicalPicture(pictureFor: PictureFor, line: OrderCatalogSnapshot & { product_id: string; variant: { color_code: string } | null }, name: string) {
+  const picture = pictureFor(line.product_id, line.variant?.color_code, name);
+  return line.product_name_snapshot ? { ...picture, name, imageUrl: mediaUrl(line.image_bucket_snapshot ?? null, line.image_path_snapshot ?? null) ?? undefined } : picture;
+}
+
 function OrderPreview({ order, pictureFor }: { order: OrderListItem; pictureFor: PictureFor }) {
   const lines = order.items ?? [];
   const first = lines[0];
@@ -47,7 +53,7 @@ function OrderPreview({ order, pictureFor }: { order: OrderListItem; pictureFor:
   const name = first.variant?.product?.name ?? 'Sản phẩm';
   const rest = lines.slice(1);
   return <View style={styles.preview}>
-    <ProductPicture product={pictureFor(first.product_id, first.variant?.color_code, name)} style={styles.previewImage} />
+    <ProductPicture product={historicalPicture(pictureFor, first, name)} style={styles.previewImage} />
     <View style={{ flex: 1, gap: 3 }}>
       <Text style={styles.lineName} numberOfLines={2}>{name}</Text>
       {!!first.variant && <Text style={styles.variantTag}>{first.variant.color_name} · {first.variant.size}</Text>}
@@ -55,7 +61,7 @@ function OrderPreview({ order, pictureFor }: { order: OrderListItem; pictureFor:
     </View>
     {rest.length > 0 && <View style={styles.more3}>
       {rest.slice(0, 2).map((line, i) => <ProductPicture key={i}
-        product={pictureFor(line.product_id, line.variant?.color_code, line.variant?.product?.name ?? 'Sản phẩm')} style={styles.moreImage} />)}
+        product={historicalPicture(pictureFor, line, line.variant?.product?.name ?? 'Sản phẩm')} style={styles.moreImage} />)}
       <Text style={styles.moreCount}>+{rest.length} món</Text>
     </View>}
   </View>;
@@ -151,7 +157,7 @@ function OrderCard({ order, onChanged, pictureFor, reviewed, focused = false }: 
       {detailError ? <Notice tone="danger">{detailError}</Notice>
         : !detail ? <ActivityIndicator color={theme.colors.primary} />
         : detail.items.map(item => <View key={item.id} style={styles.line}>
-          <ProductPicture product={pictureFor(item.product_id, item.variant?.color_code, item.variant?.product?.name ?? 'Sản phẩm')} style={styles.lineImage} />
+          <ProductPicture product={historicalPicture(pictureFor, item, item.variant?.product?.name ?? 'Sản phẩm')} style={styles.lineImage} />
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={styles.lineName} numberOfLines={2}>{item.variant?.product?.name ?? 'Sản phẩm'}</Text>
             {!!item.variant && <Text style={styles.variantTag}>{item.variant.color_name} · {item.variant.size}</Text>}

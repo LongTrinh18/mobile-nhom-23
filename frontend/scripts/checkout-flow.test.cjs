@@ -1,4 +1,4 @@
-// End-to-end database test: runs EVERY migration (01 → 15) on PGlite with small Supabase stubs,
+// End-to-end database test: runs EVERY migration (01 → 21) on PGlite with small Supabase stubs,
 // then exercises the order flow the app uses. Run: npm run test:checkout
 const assert = require('node:assert/strict');
 const { before, after, test } = require('node:test');
@@ -70,6 +70,11 @@ after(async () => { await db.close(); });
 test('all migrations apply in file order and 09 can be re-run', async () => {
   assert.ok(files.includes('09_fix_checkout_flow.sql'));
   await db.exec(supabaseCompatible(fs.readFileSync(path.join(migrations, '09_fix_checkout_flow.sql'), 'utf8')));
+  await db.exec(supabaseCompatible(fs.readFileSync(path.join(migrations, '18_admin_workspace.sql'), 'utf8')));
+  await db.exec(supabaseCompatible(fs.readFileSync(path.join(migrations, '19_admin_products.sql'), 'utf8')));
+  await db.exec(supabaseCompatible(fs.readFileSync(path.join(migrations, '20_branch_inventory.sql'), 'utf8')));
+  await db.exec(supabaseCompatible(fs.readFileSync(path.join(migrations, '21_order_processing.sql'), 'utf8')));
+  await db.exec(supabaseCompatible(fs.readFileSync(path.join(migrations, '22_stock_receipts.sql'), 'utf8')));
   const names = (await rows(`select proname from pg_proc where proname in ('place_cart_order', 'place_buy_now_order')`)).map(r => r.proname);
   assert.deepEqual(names, ['place_cart_order']);
 });
@@ -483,4 +488,23 @@ test('assistant replies carry up to 3 product cards and only the customer\'s own
   }
   await assert.rejects(as(CUSTOMER, `select public.post_assistant_reply($1::uuid, 'giả mạo')`, [conv.id]), /permission denied/);
   assert.equal((await convRow(CUSTOMER, conv.id))[0].last_sender_role, 'assistant');
+});
+
+test('Apriori rule replacement is atomic, readable by visitors and writable only by service role', async () => {
+  const products = await rows('select id from public.products where is_active order by code limit 2');
+  assert.equal(products.length, 2);
+  const rule = { antecedent_ids: [products[0].id], consequent_ids: [products[1].id], support: 0.2, confidence: 0.5, lift: 1.5 };
+  const sql = 'select public.replace_association_rules($1::jsonb) as count';
+  assert.equal((await asService(sql, [JSON.stringify([rule])]))[0].count, 1);
+  const previous = await rows('select antecedent_ids, consequent_ids, support from public.association_rules');
+  await assert.rejects(asService(sql, [JSON.stringify([{ ...rule, support: -1 }])]), /Invalid association rule/);
+  await assert.rejects(asService(sql, [JSON.stringify([{ ...rule, consequent_ids: [products[0].id] }])]), /Invalid association rule/);
+  await assert.rejects(asService(sql, [JSON.stringify([{ ...rule, consequent_ids: [U(999999)] }])]), /unknown or inactive/);
+  assert.deepEqual(await rows('select antecedent_ids, consequent_ids, support from public.association_rules'), previous);
+  for (const user of [null, CUSTOMER, MANAGER_CN01]) {
+    await assert.rejects(as(user, sql, ['[]']), /permission denied/);
+  }
+  assert.equal((await as(null, 'select count(*)::int as n from public.association_rules'))[0].n, 1);
+  await db.exec(supabaseCompatible(fs.readFileSync(path.join(migrations, '17_apriori_publish.sql'), 'utf8')));
+  assert.equal((await rows('select count(*)::int as n from public.association_rules'))[0].n, 1);
 });

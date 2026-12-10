@@ -55,8 +55,8 @@ export async function getProductDetail(code: string): Promise<ProductDetail> {
   ) as CatalogItem;
 
   const [variants, media, stock, sizeChart] = await Promise.all([
-    db().from('product_variants').select('*').eq('product_id', product.id).order('sku'),
-    db().from('product_media').select('*').eq('product_id', product.id).order('sort_order'),
+    db().from('product_variants').select('*').eq('product_id', product.id).eq('is_active', true).order('sku'),
+    db().from('product_media').select('*').eq('product_id', product.id).eq('is_active', true).order('sort_order'),
     db().from('v_inventory_available').select('*').eq('product_id', product.id),
     getSizeChart(product.id, product.category_id),
   ]);
@@ -113,13 +113,20 @@ export async function getVouchers(): Promise<Voucher[]> {
   return unwrap(await db().from('vouchers').select('*').eq('is_active', true).order('code')) as Voucher[];
 }
 
-/** Luật gợi ý "Thường mua cùng" cho 1 sản phẩm (có dữ liệu sau khi chạy Apriori) */
-export async function getRecommendations(productId: string, limit = 5) {
+/** Return rules whose entire antecedent is present in the current product/basket. */
+export async function getBasketRecommendations(productIds: string[], limit = 100) {
+  const ids = [...new Set(productIds.filter(Boolean))];
+  if (!ids.length) return [];
   return unwrap(
     await db().from('association_rules')
-      .select('consequent_ids, confidence, lift')
-      .contains('antecedent_ids', [productId])
+      .select('antecedent_ids, consequent_ids, confidence, lift')
+      .containedBy('antecedent_ids', ids)
       .order('lift', { ascending: false })
-      .limit(limit),
-  ) as { consequent_ids: string[]; confidence: number; lift: number }[];
+      .limit(Math.max(1, Math.min(100, Math.trunc(limit)))),
+  ) as import('../services/recommendations').RecommendationRule[];
+}
+
+/** Backwards-compatible product recommendation API. */
+export async function getRecommendations(productId: string, limit = 5) {
+  return getBasketRecommendations([productId], limit);
 }

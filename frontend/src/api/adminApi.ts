@@ -3,7 +3,7 @@ import { db } from './client';
 import type { Role, Profile } from './types';
 import { unwrap } from './errors';
 
-/** Nhập thêm hàng (manager của chi nhánh đó hoặc admin) */
+/** @deprecated Migration 22 chặn cộng tồn trực tiếp. Dùng createStockReceipt + confirmStockReceipt trong stockReceiptsApi. */
 export async function restock(branchId: string, variantId: string, quantity: number) {
   return unwrap(
     await db().rpc('restock', {

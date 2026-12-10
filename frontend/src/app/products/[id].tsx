@@ -7,6 +7,7 @@ import { ProductToolbar } from '../../components/navigation/ProductToolbar';
 import { CatalogStatus } from '../../components/shop/CatalogStatus';
 import { Tag } from '../../components/shop/ProductCard';
 import { ProductGallery } from '../../components/shop/ProductGallery';
+import { Recommendations } from '../../components/shop/Recommendations';
 import { Image } from 'expo-image';
 import { Badge, Stepper } from '../../components/ui/primitives';
 import { Price } from '../../components/ui/Price';
@@ -219,6 +220,7 @@ function ProductDetailContent({ id, params }: { id: string; params: RouteParams 
             <Text style={styles.description}>{product.description}</Text>
             {!!variant && <Text style={styles.meta}>Mã SKU: {variant.sku}</Text>}
           </View>}
+          <Recommendations catalog={data} productIds={[product.id]} />
           {data.source === 'mock' && <Text style={styles.mock}>Đang xem dữ liệu mẫu (chưa kết nối Supabase).</Text>}
         </ScrollView>
         <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, 8) }]}>

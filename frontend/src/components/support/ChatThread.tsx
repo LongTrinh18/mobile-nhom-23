@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
@@ -59,7 +59,8 @@ function Bubble({ message, mine, first, last, products, catalog, order, onRetry,
  * an optional attachment chip above the composer, quick questions for an empty chat, and a closed-state footer.
  */
 export function ChatThread({ thread, viewer, products, intro, attachment, onClearAttachment, quickQuestions, closedFooter, onOpenOrder, bottomInset = 0,
-  typing, onSent }: {
+  typing, onSent, autoScroll = true }: {
+  autoScroll?: boolean;
   thread: Thread; viewer: 'customer' | 'staff'; intro?: ReactNode;
   /** catalog products, to show product cards in messages (pass the screen's useCatalog data) */
   products?: readonly Product[];
@@ -74,6 +75,7 @@ export function ChatThread({ thread, viewer, products, intro, attachment, onClea
   const insets = useSafeAreaInsets();
   const scroller = useRef<ScrollViewInstance>(null);
   const [draft, setDraft] = useState('');
+  useEffect(() => { if (autoScroll) scroller.current?.scrollToEnd({ animated: false }); }, [autoScroll]);
   const { conversation, messages, loading } = thread;
   const items = chatTimeline(messages, viewer);
   const orders = useOrderBriefs(messages.map(m => m.order_id).filter(Boolean) as string[]);
@@ -93,7 +95,7 @@ export function ChatThread({ thread, viewer, products, intro, attachment, onClea
 
   return <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}>
     <ScrollView ref={scroller} style={styles.flex} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled"
-      onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}>
+      onContentSizeChange={() => { if (autoScroll) scroller.current?.scrollToEnd({ animated: false }); }}>
       {intro}
       {loading ? <ActivityIndicator color={theme.colors.primary} style={{ marginTop: 32 }} />
         : !messages.length && quickQuestions?.length && !closed ? <View style={styles.quick}>

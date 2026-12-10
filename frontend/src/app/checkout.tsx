@@ -193,6 +193,8 @@ export default function CheckoutScreen() {
       } });
     } catch (e) {
       const message = cartErrorMessage(e);
+      // Log raw server details in development so failed checkout can be diagnosed.
+      if (__DEV__) console.warn('[checkout] place order failed', e instanceof Error ? { message: e.message, cause: e.cause } : e);
       setLocalError(message);
       notify('Chưa đặt được hàng', message);
     } finally { setPlacing(false); }

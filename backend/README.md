@@ -5,7 +5,7 @@ Supabase vẫn là backend chính (API tự sinh từ bảng, hàm SQL trong `da
 | Thư mục | Nội dung |
 |---|---|
 | `supabase/functions/shop-assistant/` | Trợ lý AI trả lời trong "Chat với cửa hàng" (Gemini, giai đoạn test) |
-| `apriori/` (sắp có) | Script sinh luật "Thường mua cùng" — xem `docs/KE_HOACH_AI_VA_GOI_Y.md` |
+| [`apriori/`](apriori/README.md) | Sinh luật mua kèm, dữ liệu demo riêng, đánh giá 80/20 và cập nhật luật qua RPC dành cho backend |
 
 ## Trợ lý AI `shop-assistant`
 

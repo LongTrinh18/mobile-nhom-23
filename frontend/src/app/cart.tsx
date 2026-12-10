@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DestinationState } from '../components/navigation/DestinationState';
 import { Button } from '../components/shop/Button';
 import { ProductPicture } from '../components/shop/ProductPicture';
+import { Recommendations } from '../components/shop/Recommendations';
 import { Card, Checkbox, Chip, Notice, SectionTitle, Stepper } from '../components/ui/primitives';
 import { Price } from '../components/ui/Price';
 import { swatchColor } from '../data/colors';
@@ -152,6 +153,7 @@ export default function CartScreen() {
               </Card>
             );
           })}
+          {catalog.data && <Recommendations catalog={catalog.data} productIds={items.map(item => item.productId)} cart />}
         </>}
       </ScrollView>
 
