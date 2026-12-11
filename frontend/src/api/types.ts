@@ -165,7 +165,17 @@ export interface Order {
   completed_at: string | null; // lúc khách nhận (pickup) hoặc giao xong (delivery)
 }
 
-export interface OrderItem {
+export interface OrderCatalogSnapshot {
+  product_code_snapshot?: string | null;
+  product_name_snapshot?: string | null;
+  sku_snapshot?: string | null;
+  color_code_snapshot?: string | null;
+  color_name_snapshot?: string | null;
+  size_snapshot?: string | null;
+  image_bucket_snapshot?: string | null;
+  image_path_snapshot?: string | null;
+}
+export interface OrderItem extends OrderCatalogSnapshot {
   id: string;
   order_id: string;
   variant_id: string;
@@ -272,6 +282,8 @@ export interface SupportConversation {
 
 export interface SupportMessage {
   id: string;
+  /** Admin retry key, optional for legacy/customer messages. */
+  client_request_id?: string | null;
   conversation_id: string;
   sender_id: string | null;
   sender_role: 'customer' | 'staff' | 'assistant';

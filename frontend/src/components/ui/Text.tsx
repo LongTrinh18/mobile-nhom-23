@@ -23,6 +23,9 @@ function toWeight(value: TextStyle['fontWeight'] | undefined): Weight | undefine
 }
 export const fontFor = (weight: Weight) => weight === 700 ? fonts.semibold : weight >= 500 ? fonts.medium : fonts.regular;
 
+// Do not let Android cache fallback measurements under a custom font name before it loads.
+export const AppFontsReadyContext = createContext(false);
+
 const InheritedWeight = createContext<Weight>(400);
 
 /**
@@ -31,10 +34,11 @@ const InheritedWeight = createContext<Weight>(400);
  */
 export function Text({ style, ...props }: TextProps) {
   const inherited = useContext(InheritedWeight);
+  const fontsReady = useContext(AppFontsReadyContext);
   const flat = StyleSheet.flatten(style) as TextStyle | undefined;
   const weight = toWeight(flat?.fontWeight) ?? inherited;
-  const family = flat?.fontFamily ?? fontFor(weight);
+  const family = flat?.fontFamily ?? (fontsReady ? fontFor(weight) : undefined);
   return <InheritedWeight.Provider value={weight}>
-    <NativeText {...props} style={[style, { fontFamily: family, fontWeight: 'normal' }]} />
+    <NativeText {...props} style={[style, { fontFamily: family, fontWeight: family ? 'normal' : weight }]} />
   </InheritedWeight.Provider>;
 }

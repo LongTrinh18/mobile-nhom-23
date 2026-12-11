@@ -33,7 +33,9 @@ Node cần nhánh 22 từ 22.13, nhánh 24 từ 24.3, hoặc phiên bản đáp 
 - 63 kiểm thử hiện có đạt sau khi tích hợp PR #8.
 - Trước khi tích hợp PR #8: export production thành công cho Android, iOS và Web; kết quả cục bộ ở frontend/.expo/sdk58-export, không đưa lên Git. Chưa export lại sau khi tích hợp PR #8.
 
-Chưa build APK, chạy Android SDK 58 trên máy ảo hoặc kiểm tra iOS trên máy thật trong lần nâng cấp này. Export native bundle không thay thế biên dịch Gradle/Xcode và kiểm thử thiết bị.
+Cập nhật lần mở máy ngày 07/12/2026: đã chạy prebuild từ cấu hình hiện tại, build debug x86_64 thành công và cài `com.cloudshop.mobile` trên Pixel_10a. Development menu xác nhận runtime `exposdk:58.0.0`; đã mở Trang chủ, Tôi và Đăng nhập. Chưa xác minh Google OAuth bằng tài khoản thật hoặc iOS trên máy thật. Danh mục đang bị chặn bởi Supabase thiếu `product_media.is_active`; xem [hướng dẫn kiểm tra](HUONG_DAN_KIEM_TRA_TINH_NANG.md).
+
+Build Windows lần này chạy từ đường dẫn gốc C:, dùng init Gradle cục bộ để rút ngắn thư mục CMake. Chạy cả project qua ổ subst U: gây lỗi codegen trộn root U: và C:; U: chỉ dùng cho thư mục staging CMake. Pixel_10a chạy GPU host và tắt Vulkan; cửa sổ đã xác minh nằm trọn vùng làm việc Windows.
 
 ## Cài và build Android (PowerShell)
 
@@ -69,6 +71,18 @@ npm.cmd run start:go -- --android --port 8084 --clear
 ```
 
 Google OAuth của dự án cần development build có scheme cloudshop, không nghiệm thu bằng Expo Go.
+
+## Lỗi Cannot find native module 'ExpoCrypto'
+
+`expo-crypto` đã có trong dependency SDK 58. Lỗi này cho biết app native đang mở không cung cấp mô-đun `ExpoCrypto`; cài lại npm hoặc xóa cache Metro không thêm được mô-đun vào app đã cài trên thiết bị.
+
+- Nếu dùng Expo Go: cập nhật/cài Expo Go tương thích SDK 58 rồi chạy `npm.cmd run start:go -- --clear`. Theo tài liệu SDK 58, Expo Crypto có sẵn trong Expo Go tương thích.
+- Nếu dùng development build: chạy lại quy trình build/cài Android phía trên để đưa các native dependency hiện tại vào app, sau đó chạy `start:dev`. Google OAuth cần bản này.
+- Các cảnh báo route thiếu `default export` đi kèm stack trace qua `pkce-crypto.ts` có thể là hệ quả của import bị lỗi; kiểm tra lại sau khi xử lý lỗi crypto trước khi sửa route.
+
+Shim PKCE chỉ nạp `expo-crypto` khi thật sự gọi random/digest, để thiếu mô-đun không làm hỏng quá trình nạp các màn hình. Khi thiếu crypto, thao tác cần nó sẽ báo lỗi yêu cầu cập nhật/build lại; không hạ PKCE xuống random yếu hoặc bỏ SHA-256.
+
+Tham khảo: [Expo Crypto SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/crypto/), [development builds](https://docs.expo.dev/develop/development-builds/introduction/).
 
 ## Các lệnh kiểm tra của nhóm
 

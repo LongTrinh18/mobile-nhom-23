@@ -154,6 +154,64 @@ test('native PKCE crypto shim provides a real SHA-256 digest and secure random v
   await assert.rejects(nativeGlobal.crypto.subtle.digest('MD5', new Uint8Array()), /Unsupported/);
 });
 
+
+function runCryptoShim(platform, nativeGlobal, loadCrypto) {
+  const source = ts.transpileModule(fs.readFileSync(path.join(root, 'src/lib/pkce-crypto.ts'), 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('require', 'exports', 'globalThis', source)(name => {
+    if (name === 'react-native') return { Platform: { OS: platform } };
+    assert.equal(name, 'expo-crypto');
+    return loadCrypto();
+  }, {}, nativeGlobal);
+}
+
+test('missing native ExpoCrypto allows startup but rejects crypto operations without insecure fallbacks', async () => {
+  const nativeGlobal = {};
+  let loads = 0;
+  const missingModule = new Error("Cannot find native module 'ExpoCrypto'");
+  assert.doesNotThrow(() => runCryptoShim('android', nativeGlobal, () => {
+    loads++;
+    throw missingModule;
+  }));
+  assert.equal(loads, 0);
+  const bytes = new Uint8Array(32);
+  assert.throws(() => nativeGlobal.crypto.getRandomValues(bytes), error => {
+    assert.match(error.message, /ExpoCrypto.*rebuild and reinstall/);
+    assert.equal(error.cause, missingModule);
+    return true;
+  });
+  assert.deepEqual(bytes, new Uint8Array(32));
+  await assert.rejects(nativeGlobal.crypto.subtle.digest('SHA-256', bytes), /ExpoCrypto.*rebuild and reinstall/);
+});
+
+test('existing WebCrypto stays untouched and never loads the native crypto package', async () => {
+  const crypto = require('node:crypto').webcrypto;
+  for (const platform of ['web', 'android', 'ios']) {
+    const nativeGlobal = { crypto };
+    runCryptoShim(platform, nativeGlobal, () => { assert.fail('Native crypto should not load'); });
+    assert.equal(nativeGlobal.crypto, crypto);
+    const digest = await nativeGlobal.crypto.subtle.digest('SHA-256', new TextEncoder().encode('abc'));
+    assert.equal(Buffer.from(digest).toString('hex'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  }
+});
+
+test('partial native WebCrypto keeps existing randomness and supplies SHA-256 only when requested', async () => {
+  const crypto = require('node:crypto').webcrypto;
+  const getRandomValues = array => crypto.getRandomValues(array);
+  const nativeGlobal = { crypto: { getRandomValues } };
+  let loads = 0;
+  runCryptoShim('android', nativeGlobal, () => {
+    loads++;
+    return { CryptoDigestAlgorithm: { SHA256: 'SHA-256' }, digest: (algorithm, data) => crypto.subtle.digest(algorithm, data) };
+  });
+  assert.equal(loads, 0);
+  assert.equal(nativeGlobal.crypto.getRandomValues, getRandomValues);
+  const digest = await nativeGlobal.crypto.subtle.digest({ name: 'SHA-256' }, new TextEncoder().encode('abc'));
+  assert.equal(loads, 1);
+  assert.equal(Buffer.from(digest).toString('hex'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+});
+
 let db;
 const migration = fs.readFileSync(path.join(root, '../database/migrations/08_auth_profiles.sql'), 'utf8');
 before(async () => {

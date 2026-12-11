@@ -102,13 +102,13 @@ async function run(call: ToolCall, ctx: ToolContext): Promise<unknown> {
       const variants = (await variantsOf(db, id)).filter(v => (!color || strip(v.color_name).includes(color)) && (!size || v.size.toUpperCase() === size));
       if (!variants.length) return { error: 'Không có phân loại màu/size này.' };
       const [{ data: stock }, { data: branches }] = await Promise.all([
-        db.from('inventory').select('variant_id, branch_id, quantity, reserved_quantity').in('variant_id', variants.map(v => v.id)),
+        db.from('v_inventory_available').select('variant_id, branch_id, available_quantity').in('variant_id', variants.map(v => v.id)),
         db.from('branches').select('id, name').eq('is_active', true),
       ]);
       return { variants: variants.map(v => ({ color: v.color_name, size: v.size,
         stores: (branches ?? []).map(b => {
           const row = (stock ?? []).find(s => s.variant_id === v.id && s.branch_id === b.id);
-          return { store: b.name, available: Math.max(0, (row?.quantity ?? 0) - (row?.reserved_quantity ?? 0)) };
+          return { store: b.name, available: Math.max(0, row?.available_quantity ?? 0) };
         }) })) };
     }
     case 'recommend_size': {
@@ -156,7 +156,7 @@ async function run(call: ToolCall, ctx: ToolContext): Promise<unknown> {
     case 'get_frequently_bought_with': {
       const id = str(a.product_id);
       const { data: rules } = await db.from('association_rules').select('consequent_ids, confidence, lift')
-        .contains('antecedent_ids', [id]).order('lift', { ascending: false }).limit(5);
+        .containedBy('antecedent_ids', [id]).order('lift', { ascending: false }).limit(5);
       const ids = [...new Set((rules ?? []).flatMap(r => r.consequent_ids as string[]))].filter(x => x !== id).slice(0, 3);
       if (ids.length) {
         const { data } = await db.from('products').select('id, name, base_price, sale_price').in('id', ids).eq('is_active', true);

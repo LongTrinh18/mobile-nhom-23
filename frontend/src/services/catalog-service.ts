@@ -37,8 +37,7 @@ type BranchDb = {
 type InventoryDb = {
   variant_id: string;
   branch_id: string;
-  quantity: number;
-  reserved_quantity: number;
+  available_quantity: number;
 };
 type MediaDb = {
   product_id: string;
@@ -68,13 +67,13 @@ export async function getCatalog(): Promise<Catalog> {
       .eq('is_active', true),
     client.from('branches')
       .select('id,name,address,latitude,longitude').eq('is_active', true).order('name'),
-    client.from('inventory')
-      .select('variant_id,branch_id,quantity,reserved_quantity'),
+    client.from('v_inventory_available')
+      .select('variant_id,branch_id,available_quantity'),
     client.from('categories')
       .select('*'),
     client.from('product_media')
       .select('product_id,color_code,media_type,bucket,path,sort_order')
-      .eq('media_type', 'image').order('sort_order'),
+      .eq('media_type', 'image').eq('is_active', true).order('sort_order'),
     // stars per product (file 12); optional: the catalog still loads before that migration is run
     client.from('product_rating_summary').select('product_id,review_count,rating_avg'),
   ]);
@@ -115,7 +114,7 @@ export async function getCatalog(): Promise<Catalog> {
     (variantsByProduct[item.productId] ??= []).push(item);
   }
 
-  // Cover photo: prefer common media when available, otherwise the first image in sort order.
+  // The first active photo in admin sort order is the cover, matching v_product_catalog.
   // Every photo is also kept per colour so cards, the detail gallery, cart and orders show the chosen colour.
   const coverMedia = new Map<string, MediaDb>();
   const imagesByProduct = new Map<string, ProductImage[]>();
@@ -126,7 +125,7 @@ export async function getCatalog(): Promise<Catalog> {
     list.push({ colorCode: media.color_code, url: publicUrl(media) });
     imagesByProduct.set(media.product_id, list);
     const current = coverMedia.get(media.product_id);
-    if (!current || (current.color_code !== null && media.color_code === null)) {
+    if (!current) {
       coverMedia.set(media.product_id, media);
     }
   }
@@ -165,7 +164,7 @@ export async function getCatalog(): Promise<Catalog> {
   const stock: StockRow[] = rawInventory.map(row => ({
     skuId: row.variant_id,
     branchId: row.branch_id,
-    quantity: Math.max(0, Number(row.quantity) - Number(row.reserved_quantity)),
+    quantity: Math.max(0, Number(row.available_quantity)),
   }));
 
   return { source: 'supabase', products, branches, stock };
