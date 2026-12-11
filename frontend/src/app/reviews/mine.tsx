@@ -37,7 +37,7 @@ export default function MyReviewsScreen() {
   const pending = current?.items.filter(i => !i.review_id) ?? [];
   const done = current?.items.filter(i => i.review_id) ?? [];
   const list = tab === 'pending' ? pending : done;
-  const open = (item: ReviewableItem) => router.push({ pathname: '/reviews/write', params: { productId: item.product_id } });
+  const open = (item: ReviewableItem) => router.push({ pathname: '/reviews/write', params: { productId: item.product_id } } as any);
 
   return <View style={styles.page}>
     <Stack.Screen options={{ header: () => <TitleHeader title="Đánh giá của tôi" /> }} />

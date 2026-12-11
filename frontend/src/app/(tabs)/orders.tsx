@@ -160,7 +160,7 @@ function OrderCard({ order, onChanged, pictureFor, reviewed, focused = false }: 
               <Text style={styles.linePrice}>{formatVnd(item.unit_price * item.quantity)}</Text>
             </View>
             {(order.status === 'completed' || order.status === 'delivered') && item.product_id in reviewed && <Pressable accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/reviews/write', params: { productId: item.product_id } })} style={styles.reviewButton}>
+              onPress={() => router.push({ pathname: '/reviews/write', params: { productId: item.product_id } } as any)} style={styles.reviewButton}>
               <Ionicons name={reviewed[item.product_id] ? 'star' : 'star-outline'} size={13} color={reviewed[item.product_id] ? '#F5A524' : theme.colors.primary} />
               <Text style={styles.reviewText}>{reviewed[item.product_id] ? `Bạn đã đánh giá ${reviewed[item.product_id]}★ · Sửa` : 'Đánh giá sản phẩm'}</Text>
             </Pressable>}

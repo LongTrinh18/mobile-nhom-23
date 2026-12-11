@@ -71,7 +71,7 @@ export default function StaffInboxScreen() {
           const waiting = conv.staff_unread > 0;
           return <Pressable key={conv.id} accessibilityRole="button"
             accessibilityLabel={`${conv.customer_name}, ${waiting ? conv.staff_unread + ' tin chưa đọc, ' : ''}${conv.last_message_preview ?? ''}`}
-            onPress={() => router.push({ pathname: '/staff/chat/[id]', params: { id: conv.id } })}
+            onPress={() => router.push({ pathname: '/staff/chat/[id]', params: { id: conv.id } } as any)}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.colors.soft }]}>
             <View style={styles.avatar}><Text style={styles.avatarText}>{initials(conv.customer_name)}</Text></View>
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>

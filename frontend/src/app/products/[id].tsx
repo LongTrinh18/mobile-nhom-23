@@ -144,7 +144,7 @@ function ProductDetailContent({ id, params }: { id: string; params: RouteParams 
             </View>
             <Text accessibilityRole="header" style={styles.name}>{product.name}</Text>
             {!!product.rating?.count && <Pressable accessibilityRole="button" accessibilityLabel={`${formatRating(product.rating.avg)} sao, ${product.rating.count} đánh giá`}
-              onPress={() => router.push({ pathname: '/reviews/[productId]', params: { productId: product.id } })} style={styles.ratingLine}>
+              onPress={() => router.push({ pathname: '/reviews/[productId]', params: { productId: product.id } } as any)} style={styles.ratingLine}>
               <Stars value={product.rating.avg} size={13} />
               <Text style={styles.ratingText}>{formatRating(product.rating.avg)} · {product.rating.count} đánh giá</Text>
             </Pressable>}
@@ -198,15 +198,15 @@ function ProductDetailContent({ id, params }: { id: string; params: RouteParams 
             <View style={styles.blockHeader}>
               <Text style={styles.blockTitle}>Đánh giá sản phẩm</Text>
               {!!reviews?.summary?.review_count && <Pressable accessibilityRole="button" hitSlop={8}
-                onPress={() => router.push({ pathname: '/reviews/[productId]', params: { productId: product.id } })}>
+                onPress={() => router.push({ pathname: '/reviews/[productId]', params: { productId: product.id } } as any)}>
                 <Text style={styles.link}>Xem tất cả ({reviews.summary.review_count}) ›</Text>
               </Pressable>}
             </View>
             {reviews?.summary ? <RatingOverview summary={reviews.summary} />
               : <Text style={styles.meta}>Chưa có đánh giá. Mua và nhận hàng để là người đầu tiên đánh giá.</Text>}
             {reviews?.latest.map(review => <ReviewItem key={review.id} review={review} mine={Boolean(userId && review.user_id === userId)}
-              onEdit={() => router.push({ pathname: '/reviews/write', params: { productId: product.id } })} />)}
-            {reviews?.canReview && <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/reviews/write', params: { productId: product.id } })}
+              onEdit={() => router.push({ pathname: '/reviews/write', params: { productId: product.id } } as any)} />)}
+            {reviews?.canReview && <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/reviews/write', params: { productId: product.id } } as any)}
               style={styles.reviewCta}>
               <Ionicons name={reviews.reviewed ? 'create-outline' : 'star-outline'} size={18} color={theme.colors.primary} />
               <Text style={styles.reviewCtaText}>{reviews.reviewed ? 'Sửa đánh giá của bạn' : 'Bạn đã mua sản phẩm này — viết đánh giá'}</Text>

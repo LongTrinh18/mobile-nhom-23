@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Use Case Diagram - UNIQLO Mobile</title>
+  <style>
+    :root {
+      --primary-color: #FE2C55;      /* Màu chủ đạo: Đỏ hồng UNIQLO */
+      --bg-secondary-1: #FFEEF1;     /* Nền phụ 1: Hồng nhạt */
+      --bg-secondary-2: #80838C;     /* Nền phụ 2: Xám */
+      --text-main: #161823;          /* Chữ chính: Đen xám */
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .diagram-container {
+      width: 1200px;
+      height: 920px;
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #e0e0e0;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.04);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    /* System Boundary */
+    .system-boundary {
+      position: absolute;
+      top: 50px;
+      left: 280px;
+      width: 640px;
+      height: 820px;
+      border: 2px solid var(--bg-secondary-2);
+      background: #fafbfc; /* Màu xám rất nhạt để làm nổi bật hệ thống */
+      z-index: 1;
+      border-radius: 6px;
+    }
+
+    .system-title {
+      text-align: center;
+      margin-top: 15px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* SVG Lines Layer */
+    .svg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    path.solid {
+      fill: none;
+      stroke: var(--bg-secondary-2);
+      stroke-width: 1.5;
+    }
+
+    path.dashed {
+      fill: none;
+      stroke: var(--primary-color);
+      stroke-width: 1.5;
+      stroke-dasharray: 6, 4;
+      marker-end: url(#arrow-dependency);
+    }
+
+    path.generalization {
+      fill: none;
+      stroke: var(--bg-secondary-2);
+      stroke-width: 1.5;
+      marker-end: url(#arrow-generalization);
+    }
+
+    .line-text {
+      font-size: 13px;
+      font-weight: 700;
+      fill: var(--primary-color);
+      background: white;
+    }
+
+    .line-text-small {
+      font-size: 12px;
+      font-weight: 500;
+      fill: var(--text-main);
+    }
+
+    .label-bg {
+      fill: #fafbfc;
+    }
+
+    /* Actors */
+    .actor {
+      position: absolute;
+      width: 100px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .stickman {
+      width: 40px;
+      height: 65px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .stickman-head {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--primary-color);
+      border-radius: 50%;
+      background: var(--primary-color);
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .stickman-body {
+      width: 2px;
+      height: 22px;
+      background: var(--bg-secondary-2);
+      margin: 0 auto;
+    }
+
+    .stickman-arms {
+      width: 34px;
+      height: 2px;
+      background: var(--bg-secondary-2);
+      position: absolute;
+      top: 26px;
+      left: 3px;
+    }
+
+    .stickman-legs {
+      width: 2px;
+      height: 25px;
+      background: var(--bg-secondary-2);
+      position: absolute;
+      top: 42px;
+      left: 19px;
+      transform: rotate(30deg);
+      transform-origin: top;
+    }
+
+    .stickman-legs::after {
+      content: '';
+      width: 2px;
+      height: 25px;
+      background: var(--bg-secondary-2);
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform: rotate(-60deg);
+      transform-origin: top;
+    }
+
+    .actor-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-top: 8px;
+      line-height: 1.3;
+    }
+
+    /* Actor Positions */
+    #guest { top: 180px; left: 80px; }
+    #customer { top: 580px; left: 80px; }
+    #backend { top: 430px; left: 1020px; } /* Backend System */
+
+    /* Use Cases */
+    .use-case {
+      position: absolute;
+      width: 170px;
+      height: 60px;
+      border: 2px solid var(--primary-color);
+      border-radius: 50px;
+      background-color: var(--bg-secondary-1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      z-index: 10;
+      box-shadow: 0 3px 6px rgba(254, 44, 85, 0.1);
+      transition: all 0.3s ease;
+      line-height: 1.3;
+      padding: 0 10px;
+      box-sizing: border-box;
+    }
+
+    .use-case:hover {
+      background-color: var(--primary-color);
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    /* Use Case Positions - Optimized Layout */
+    #uc-home { top: 100px; left: 360px; }
+    #uc-search { top: 200px; left: 360px; }
+    #uc-details { top: 300px; left: 360px; }
+
+    #uc-add-cart { top: 420px; left: 360px; }
+    #uc-manage-cart { top: 380px; left: 680px; } /* Đẩy sang cột phải */
+
+    #uc-checkout { top: 560px; left: 360px; }
+    #uc-voucher { top: 620px; left: 680px; } /* Đẩy sang cột phải */
+
+    #uc-login { top: 680px; left: 360px; }
+    #uc-profile { top: 780px; left: 360px; }
+
+  </style>
+</head>
+<body>
+
+<div class="diagram-container">
+
+  <!-- System Boundary -->
+  <div class="system-boundary">
+    <div class="system-title">UNIQLO Mobile System</div>
+  </div>
+
+  <!-- SVG Layer for connections -->
+  <svg class="svg-layer">
+    <defs>
+      <!-- Arrowhead for Generalization -->
+      <marker id="arrow-generalization" viewBox="0 0 14 14" refX="14" refY="7" markerWidth="14" markerHeight="14" orient="auto">
+        <path d="M 0 0 L 14 7 L 0 14 Z" fill="#ffffff" stroke="var(--bg-secondary-2)" stroke-width="1.5" />
+      </marker>
+      <!-- Arrowhead for Include/Extend -->
+      <marker id="arrow-dependency" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">
+        <path d="M 0 1 L 9 5 L 0 9" fill="none" stroke="var(--primary-color)" stroke-width="1.5" />
+      </marker>
+    </defs>
+
+    <!-- GENERALIZATION (Customer -> Guest) -->
+    <path class="generalization" d="M 130 575 L 130 270" />
+
+    <!-- LEFT ASSOCIATIONS (Guest) -->
+    <path class="solid" d="M 160 210 L 360 130" /> <!-- Guest to View Home -->
+    <path class="solid" d="M 160 210 L 360 230" /> <!-- Guest to Search -->
+    <path class="solid" d="M 160 210 L 360 330" /> <!-- Guest to View Details -->
+
+    <!-- LEFT ASSOCIATIONS (Customer) -->
+    <path class="solid" d="M 160 610 L 360 450" /> <!-- Customer to Add Cart -->
+    <path class="solid" d="M 160 610 L 360 590" /> <!-- Customer to Checkout -->
+    <path class="solid" d="M 160 610 L 360 710" /> <!-- Customer to Auth -->
+    <path class="solid" d="M 160 610 L 360 810" /> <!-- Customer to Profile -->
+
+    <!-- RIGHT ASSOCIATIONS (Backend) -->
+    <path class="solid" d="M 1020 460 L 530 330" /> <!-- Backend to View Details -->
+    <path class="solid" d="M 1020 460 L 530 590" /> <!-- Backend to Checkout -->
+    <path class="solid" d="M 1020 460 L 530 710" /> <!-- Backend to Auth -->
+
+    <!-- DEPENDENCIES (Include / Extend) -->
+
+    <!-- Add to Cart <<include>> View Details -->
+    <path class="dashed" d="M 445 420 L 445 365" />
+    <rect x="410" y="380" width="70" height="20" class="label-bg" />
+    <text x="445" y="395" class="line-text" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+
+    <!-- Checkout <<extend>> Manage Cart (Mũi tên chỉ về Manage Cart) -->
+    <path class="dashed" d="M 515 560 L 685 435" />
+    <rect x="550" y="485" width="75" height="20" class="label-bg" transform="rotate(-35, 587, 495)" />
+    <text x="587" y="500" class="line-text" text-anchor="middle" transform="rotate(-35, 587, 500)">&lt;&lt;extend&gt;&gt;</text>
+
+    <!-- Apply Voucher <<extend>> Checkout (Mũi tên chỉ về Checkout) -->
+    <path class="dashed" d="M 680 640 L 535 600" />
+    <rect x="560" y="595" width="75" height="20" class="label-bg" />
+    <text x="597" y="610" class="line-text" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+
+    <!-- Condition Text for Voucher -->
+    <rect x="525" y="618" width="145" height="18" class="label-bg" />
+    <text x="597" y="630" class="line-text-small" text-anchor="middle">{if voucher code is entered}</text>
+
+  </svg>
+
+  <!-- LEFT ACTORS -->
+  <div class="actor" id="guest">
+    <div class="stickman">
+      <div class="stickman-head"></div>
+      <div class="stickman-body"></div>
+      <div class="stickman-arms"></div>
+      <div class="stickman-legs"></div>
+    </div>
+    <div class="actor-name">Guest User</div>
+  </div>
+
+  <div class="actor" id="customer">
+    <div class="stickman">
+      <div class="stickman-head"></div>
+      <div class="stickman-body"></div>
+      <div class="stickman-arms"></div>
+      <div class="stickman-legs"></div>
+    </div>
+    <div class="actor-name">Customer</div>
+  </div>
+
+  <!-- RIGHT ACTOR -->
+  <div class="actor" id="backend">
+    <div class="stickman">
+      <div class="stickman-head"></div>
+      <div class="stickman-body"></div>
+      <div class="stickman-arms"></div>
+      <div class="stickman-legs"></div>
+    </div>
+    <div class="actor-name">Backend System<br>(Supabase)</div>
+  </div>
+
+  <!-- USE CASES -->
+  <div class="use-case" id="uc-home">View Home &<br>Featured</div>
+  <div class="use-case" id="uc-search">Search & Filter<br>Products</div>
+  <div class="use-case" id="uc-details">View Product<br>Details & Stock</div>
+
+  <div class="use-case" id="uc-add-cart">Add Product<br>to Cart</div>
+  <div class="use-case" id="uc-manage-cart">Manage Cart</div>
+
+  <div class="use-case" id="uc-checkout">Checkout (COD)</div>
+  <div class="use-case" id="uc-voucher">Apply Voucher</div>
+
+  <div class="use-case" id="uc-login">Login / Register</div>
+  <div class="use-case" id="uc-profile">Manage Profile</div>
+
+</div>
+
+</body>
+</html>
