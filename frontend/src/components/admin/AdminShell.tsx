@@ -37,7 +37,7 @@ export function AdminShell({ children }: PropsWithChildren) {
     catch { setFailure('Chưa đăng xuất được. Vui lòng thử lại.'); }
     finally { setLeaving(false); }
   }
-  if (!initializing && !user) return <Redirect href={{ pathname: '/admin/login', params: { next: adminReturnPath(pathname) } } as Href} />;
+  if (!initializing && !user) return <Redirect href={{ pathname: '/admin/login', params: { next: adminReturnPath(pathname) } } as any} />;
   if (initializing || (loading && !context)) return <View style={styles.full}><AdminStatus loading /></View>;
   if (!context) return <View style={styles.full}><View style={styles.denied}>
     <BrandMark size={60} /><Text style={adminStyles.title}>Chưa có quyền truy cập</Text>

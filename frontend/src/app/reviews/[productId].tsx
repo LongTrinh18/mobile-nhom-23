@@ -58,7 +58,7 @@ export default function ProductReviewsScreen() {
           : current.error ? <DestinationState icon="cloud-offline-outline" title="Chưa tải được đánh giá" description={current.error} />
           : !current.reviews.length ? <Text style={styles.empty}>Chưa có đánh giá nào{filter === 'all' ? '' : ' trong mục này'}.</Text>
           : <>
-            {mine && <ReviewItem review={mine} mine onEdit={() => router.push({ pathname: '/reviews/write', params: { productId } })} />}
+            {mine && <ReviewItem review={mine} mine onEdit={() => router.push({ pathname: '/reviews/write', params: { productId } } as any)} />}
             {others.map(review => <ReviewItem key={review.id} review={review} />)}
           </>}
       </Card>

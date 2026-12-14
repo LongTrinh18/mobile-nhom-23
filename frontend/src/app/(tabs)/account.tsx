@@ -123,7 +123,7 @@ export default function AccountScreen() {
   const missing = missingProfileFields(profile);
   const hasPassword = user.identities?.some(identity => identity.provider === 'email') ?? true;
   const gender = profile?.gender === 'male' ? 'Nam' : profile?.gender === 'female' ? 'Nữ' : null;
-  const edit = () => router.push('/profile/edit');
+  const edit = () => router.push('/profile/edit' as any);
 
   return <ScrollView style={styles.screen} contentContainerStyle={[styles.page, { paddingBottom: 32 + tabInset }]}>
     <View style={[styles.hero, styles.heroUser]}>
@@ -196,19 +196,19 @@ export default function AccountScreen() {
         <MenuItem icon="notifications-outline" label="Thông báo" badge={unreadCount} onPress={() => router.navigate('/notifications')} />
         <MenuItem icon="chatbubbles-outline" label="Chat với cửa hàng" detail="Hỏi size, đơn hàng" onPress={() => router.push('/chatbot')} />
         <MenuItem icon="star-outline" label="Đánh giá sản phẩm" badge={toReview?.owner === user.id ? toReview.count : 0}
-          detail={toReview?.owner === user.id && toReview.count ? 'Chờ đánh giá' : undefined} onPress={() => router.push('/reviews/mine')} />
+          detail={toReview?.owner === user.id && toReview.count ? 'Chờ đánh giá' : undefined} onPress={() => router.push('/reviews/mine' as any)} />
         <MenuItem icon="shirt-outline" label="Tiếp tục mua sắm" onPress={() => router.push('/products')} last />
       </Section>
 
       {isStaff && <Section title={profile?.role === 'admin' ? 'Quản trị' : 'Cửa hàng của tôi'}>
         <MenuItem icon="mail-unread-outline" label="Hộp thư khách hàng" badge={staffInbox?.owner === user.id ? staffInbox.waiting : 0}
-          detail="Trả lời khách" onPress={() => router.push('/staff/inbox')} last />
+          detail="Trả lời khách" onPress={() => router.push('/staff/inbox' as any)} last />
       </Section>}
 
       <Section title="Tài khoản và bảo mật">
         <MenuItem icon="person-outline" label="Thông tin cá nhân" detail={profile?.phone ? undefined : 'Chưa có SĐT'} onPress={edit} />
         <MenuItem icon="lock-closed-outline" label="Đổi mật khẩu" detail={hasPassword ? undefined : 'Tài khoản Google'}
-          onPress={() => router.push('/profile/password')} last />
+          onPress={() => router.push('/profile/password' as any)} last />
       </Section>
 
       <Pressable accessibilityRole="button" disabled={signingOut} onPress={() => { void logout(); }}
